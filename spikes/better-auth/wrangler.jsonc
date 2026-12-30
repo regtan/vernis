@@ -1,0 +1,13 @@
+{
+  "name": "vernis-spike-auth",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "observability": { "enabled": true, "logs": { "enabled": true } },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "vernis-spike-auth",
+    "database_id": "00000000-0000-4000-8000-000000000000"
+  }]
+}

@@ -1,0 +1,23 @@
+{
+  "name": "vernis-spike-auth",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.11.0",
+  "scripts": {
+    "check": "node check.mjs",
+    "load": "node load.mjs",
+    "summarize": "node summarize.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "better-auth": "1.7.32",
+    "drizzle-orm": "0.45.4",
+    "hono": "5.0.6"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261225.1",
+    "drizzle-kit": "0.31.11",
+    "typescript": "7.1.2",
+    "wrangler": "4.177.0"
+  }
+}
