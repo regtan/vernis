@@ -83,7 +83,7 @@ pnpm ops work:hide <共有URL> --local
 
 ### テスト
 
-- `pnpm test` で単体試験と Workers 結合試験を実行します。通常は `*.test.ts`、Workers 用はアプリの src 内に `*.workers.test.ts` を置きます。`apps/content/src/bindings.test.ts` も Workers で動きます。
+- `pnpm test` で単体試験と Workers 結合試験を実行します。通常は `*.test.ts`、Workers 用は `apps/web/src/server` 内に `*.integration.test.ts` を置きます。
 - `pnpm test:coverage` は両アプリと共有コードの行カバレッジが合計80%未満なら失敗します。HTMLレポートは `coverage/` に出ます。
 - 初回は `pnpm exec playwright install chromium --only-shell` でブラウザを準備します。両ポートを空けて `pnpm test:e2e` を実行すると、本体、作品配信の順に起動します。疎通確認用の経路はテスト時だけ有効になり、D1・R2と接続情報は実行ごとに分け、終了時に `.wrangler/e2e-*` の該当ディレクトリを削除します。
 

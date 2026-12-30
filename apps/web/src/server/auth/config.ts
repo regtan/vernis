@@ -10,7 +10,9 @@ import { createMailer, deliverLater } from "../services/mailer";
 
 export const RESET_TOKEN_SECONDS = 3600;
 const VERIFICATION_TOKEN_SECONDS = 3600;
-const mailRule = { window: 60, max: 3 };
+/** 回数制限の記録を消してよいかの判断にも使う */
+export const LONGEST_RATE_LIMIT_SECONDS = 60;
+const mailRule = { window: LONGEST_RATE_LIMIT_SECONDS, max: 3 };
 
 export const isValidUsername = (value: string) => USERNAME_PATTERN.test(value);
 
