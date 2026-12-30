@@ -11,6 +11,8 @@ function createRunDirectory() {
 }
 
 const run = createRunDirectory();
+// 設定はテストの実行役でも読み直されるため、最初に決めた保存先を引き継ぐ
+process.env.VERNIS_E2E_STATE ??= `.wrangler/${run}/state`;
 const env = {
   VERNIS_REGISTRY: `${run}/registry`,
   VERNIS_STATE: `${run}/state`,
@@ -19,9 +21,10 @@ const env = {
 };
 export default defineConfig({
   testDir: "e2e",
+  testMatch: "**/*.spec.ts",
   webServer: [
     {
-      command: "pnpm dev --mode smoke",
+      command: "pnpm db:migrate && pnpm dev --mode smoke",
       port: Number(new URL(local.vars.APP_ORIGIN).port),
       reuseExistingServer: false,
       env,

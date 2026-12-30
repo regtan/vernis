@@ -13,6 +13,8 @@
     "build": "pnpm -r build",
     "dev": "sh scripts/dev.sh web",
     "dev:content": "sh scripts/dev.sh content",
+    "db:migrate": "sh scripts/dev.sh migrate",
+    "ops": "node scripts/ops/index.ts",
     "test": "WRANGLER_LOG_PATH=.wrangler/logs vitest run",
     "test:coverage": "WRANGLER_LOG_PATH=.wrangler/logs vitest run --coverage",
     "test:e2e": "playwright test"

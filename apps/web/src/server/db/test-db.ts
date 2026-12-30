@@ -1,11 +1,15 @@
 /// <reference types="@cloudflare/vitest-pool-workers/types" />
 import { applyD1Migrations, type D1Migration } from "cloudflare:test";
 import { env } from "cloudflare:workers";
+import type { Env as AppEnv } from "../env";
 
 declare global {
   namespace Cloudflare {
-    interface Env {
-      DB: D1Database;
+    interface GlobalProps {
+      mainModule: typeof import("../index");
+    }
+    interface Env extends AppEnv {
+      MAIL_LOG: R2Bucket;
       TEST_MIGRATIONS: D1Migration[];
     }
   }

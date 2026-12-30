@@ -1,6 +1,8 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 
-import { createApp, type Env } from "./routes/api";
+import type { Env } from "./env";
+import { createApp } from "./routes/api";
+import { smokeRoutes } from "./smoke";
 
 export class ContentResolver extends WorkerEntrypoint<Env> {
   async resolve(contentKey: string): Promise<{ objectKey: string } | null> {
@@ -11,25 +13,7 @@ export class ContentResolver extends WorkerEntrypoint<Env> {
   }
 }
 
-const app = createApp().get("/__smoke/:id", async (c) => {
-  const { env } = c;
-  const id = c.req.param("id");
-  if (env.SMOKE !== "1" || !/^[a-f0-9-]{36}$/.test(id))
-    return c.body(null, 404);
-  const objectKey = `smoke/${crypto.randomUUID()}`;
-  await env.DB.exec(
-    "CREATE TABLE IF NOT EXISTS smoke (id TEXT PRIMARY KEY, objectKey TEXT NOT NULL)",
-  );
-  await env.WORKS_BUCKET.put(objectKey, `配信 ${id}`);
-  try {
-    await env.DB.prepare("INSERT INTO smoke VALUES (?, ?)")
-      .bind(id, objectKey)
-      .run();
-  } catch (error) {
-    await env.WORKS_BUCKET.delete(objectKey);
-    throw error;
-  }
-  return new Response(`本体 ${id}`);
-});
+const app = createApp();
+app.route("/", smokeRoutes);
 export type AppType = typeof app;
 export default app;

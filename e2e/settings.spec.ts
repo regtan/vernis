@@ -1,0 +1,97 @@
+import AxeBuilder from "@axe-core/playwright";
+import {
+  expect,
+  heading,
+  login,
+  newAccount,
+  PASSWORD,
+  signup,
+  test,
+} from "./fixtures/account";
+import { mailbox } from "./fixtures/mailbox";
+
+test("TC-01-02 TC-03-03 TC-04-02 TC-04-03 未確認から確認、アドレス変更までできる", async ({
+  page,
+}) => {
+  const account = newAccount();
+  await signup(page, account);
+  const mails = mailbox(page.request);
+  const first = await mails.link(account.email, "verify");
+  await page.getByRole("link", { name: "設定を開く" }).click();
+  await expect(heading(page, "設定")).toBeVisible();
+  await expect(page.getByText("未確認", { exact: true })).toBeVisible();
+
+  const position = await mails.position();
+  await page.getByRole("button", { name: "確認メールを再送する" }).click();
+  await expect(page.getByRole("status")).toContainText("送りました");
+  await page.goto(await mails.link(account.email, "verify", position));
+  await expect(page.getByRole("status")).toHaveText(
+    "メールアドレスを確認しました。",
+  );
+  await expect(page.getByText("確認済み", { exact: true })).toBeVisible();
+
+  const next = `new-${account.email}`;
+  await page.getByLabel("新しいメールアドレス").fill(next);
+  await page.getByRole("button", { name: "メールアドレスを変更する" }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: `${next} の確認待ち` }),
+  ).toBeVisible();
+  const link = await mails.link(next, "change");
+  await page.goto(link.replace("token=", "token=broken"));
+  await expect(page.getByRole("alert")).toContainText("確認できませんでした");
+  await expect(page.getByText(account.email, { exact: true })).toBeVisible();
+  await page.goto(link);
+  await expect(page.getByText(next, { exact: true })).toBeVisible();
+  await expect(page.getByText("確認済み", { exact: true })).toBeVisible();
+  // 変更前のアドレスに送った確認リンクは、もう使えない
+  await page.goto(first);
+  await expect(page.getByRole("alert")).toContainText("確認できませんでした");
+});
+
+test("TC-04-01 TC-04-E01 現在のパスワードが正しいときだけ変更できる", async ({
+  page,
+}) => {
+  const account = newAccount();
+  await signup(page, account);
+  await expect(heading(page, "作品一覧")).toBeVisible();
+  await page.goto("/settings");
+  const change = async (current: string) => {
+    await page.getByLabel("現在のパスワード").fill(current);
+    await page.getByLabel("新しいパスワード").fill("another-password");
+    await page.getByRole("button", { name: "パスワードを変更する" }).click();
+  };
+  await change("wrong-password");
+  await expect(page.getByText("現在のパスワードが違います。")).toBeVisible();
+  await change(PASSWORD);
+  await expect(page.getByRole("status")).toHaveText(
+    "パスワードを変更しました。",
+  );
+  await expect(page.getByLabel("現在のパスワード")).toHaveValue("");
+  await page.getByRole("button", { name: "ログアウト" }).click();
+  await expect(heading(page, "ログイン")).toBeVisible();
+  await login(page, account);
+  await expect(page.getByRole("alert")).toBeVisible();
+  await login(page, { ...account, password: "another-password" });
+  await expect(heading(page, "作品一覧")).toBeVisible();
+});
+
+test("設定画面は375pxに収まり、アクセシビリティの違反がない", async ({
+  page,
+}) => {
+  await signup(page, newAccount());
+  await expect(heading(page, "作品一覧")).toBeVisible();
+  await page.setViewportSize({ width: 375, height: 700 });
+  for (const path of ["/works", "/settings", "/forgot-password"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    const axe = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect(axe.violations).toEqual([]);
+  }
+});

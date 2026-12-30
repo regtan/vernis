@@ -21,12 +21,21 @@ interface RequestOptions {
   signal?: AbortSignal;
 }
 
-async function send(path: `/api/${string}`, options: RequestOptions) {
+/** 認証APIの失敗。独自APIとは応答の形が違う */
+export class AuthFailure extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+  ) {
+    super(code);
+  }
+}
+
+async function fetchApi(path: `/api/${string}`, options: RequestOptions) {
   const { method = "GET", body, signal } = options;
   const isForm = body instanceof FormData;
-  let response: Response;
   try {
-    response = await fetch(path, {
+    return await fetch(path, {
       method,
       signal,
       headers:
@@ -39,8 +48,14 @@ async function send(path: `/api/${string}`, options: RequestOptions) {
     if (signal?.aborted) throw error;
     throw new ConnectionFailure();
   }
+}
+
+async function send(path: `/api/${string}`, options: RequestOptions) {
+  const response = await fetchApi(path, options);
   if (response.ok) return response;
-  const parsed = apiErrorSchema.safeParse(await readJson(response, signal));
+  const parsed = apiErrorSchema.safeParse(
+    await readJson(response, options.signal),
+  );
   if (!parsed.success) throw new ConnectionFailure();
   const { code, fields } = parsed.data.error;
   throw new ApiFailure(response.status, code, fields);
@@ -73,4 +88,15 @@ export async function requestVoid(
   options: RequestOptions,
 ): Promise<void> {
   await send(path, options);
+}
+
+/** 認証APIへの操作。結果は使わず、必要ならセッションを取得し直す */
+export async function authPost(path: `/${string}`, body: unknown = {}) {
+  const response = await fetchApi(`/api/auth${path}`, { method: "POST", body });
+  if (response.ok) return;
+  if (response.status === 429) throw new ApiFailure(429, "RATE_LIMITED");
+  const { code } = (await readJson(response)) as { code?: unknown };
+  if (response.status >= 500 || typeof code !== "string")
+    throw new ConnectionFailure();
+  throw new AuthFailure(response.status, code);
 }

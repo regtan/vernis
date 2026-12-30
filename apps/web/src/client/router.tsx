@@ -1,15 +1,22 @@
+import type { QueryClient } from "@tanstack/react-query";
 import {
   type AnyRoute,
-  createRootRoute,
+  createRootRouteWithContext,
   createRoute,
   createRouter,
   lazyRouteComponent,
+  Outlet,
   type RouterHistory,
 } from "@tanstack/react-router";
+import { requireGuest, requireSession } from "./auth/session";
+import { parseLinkSearch } from "./auth/verification";
 import { Layout } from "./components/Layout";
 import { ErrorNotice, Loading, NotFound } from "./components/Status";
+import { VerificationNotice } from "./components/VerificationNotice";
 
-export const rootRoute = createRootRoute({ component: Layout });
+export const rootRoute = createRootRouteWithContext<{
+  queryClient: QueryClient;
+}>()({ component: Layout });
 
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -17,15 +24,91 @@ const indexRoute = createRoute({
   component: lazyRouteComponent(() => import("./routes/index"), "Home"),
 });
 
-const routeTree = rootRoute.addChildren([indexRoute]);
+const forgotPasswordRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/forgot-password",
+  component: lazyRouteComponent(
+    () => import("./routes/forgot-password"),
+    "ForgotPassword",
+  ),
+});
+const resetPasswordRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/reset-password",
+  component: lazyRouteComponent(
+    () => import("./routes/reset-password"),
+    "ResetPassword",
+  ),
+});
+
+const guestRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: "guest",
+  validateSearch: ({ next }: Record<string, unknown>): { next?: string } =>
+    typeof next === "string" ? { next } : {},
+  beforeLoad: ({ context, search }) =>
+    requireGuest(context.queryClient, search.next),
+});
+const loginRoute = createRoute({
+  getParentRoute: () => guestRoute,
+  path: "/login",
+  component: lazyRouteComponent(() => import("./routes/login"), "Login"),
+});
+const signupRoute = createRoute({
+  getParentRoute: () => guestRoute,
+  path: "/signup",
+  component: lazyRouteComponent(() => import("./routes/signup"), "Signup"),
+});
+
+const protectedRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: "protected",
+  beforeLoad: ({ context, location }) =>
+    requireSession(context.queryClient, location.href),
+  component: () => (
+    <>
+      <VerificationNotice />
+      <Outlet />
+    </>
+  ),
+});
+const invitationsRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: "/invitations",
+  component: lazyRouteComponent(
+    () => import("./routes/invitations"),
+    "Invitations",
+  ),
+});
+const settingsRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: "/settings",
+  validateSearch: parseLinkSearch,
+  component: lazyRouteComponent(() => import("./routes/settings"), "Settings"),
+});
+const worksRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: "/works",
+  component: lazyRouteComponent(() => import("./routes/works"), "Works"),
+});
+
+const routeTree = rootRoute.addChildren([
+  indexRoute,
+  forgotPasswordRoute,
+  resetPasswordRoute,
+  guestRoute.addChildren([loginRoute, signupRoute]),
+  protectedRoute.addChildren([worksRoute, invitationsRoute, settingsRoute]),
+]);
 
 export function routerOptions<Tree extends AnyRoute>(
   tree: Tree,
+  queryClient: QueryClient,
   history?: RouterHistory,
 ) {
   return {
     routeTree: tree,
     history,
+    context: { queryClient },
     defaultNotFoundComponent: () => <NotFound />,
     defaultPendingComponent: Loading,
     // 画面の読み込みに失敗すると結果が残るため、ページごと読み直す
@@ -35,8 +118,11 @@ export function routerOptions<Tree extends AnyRoute>(
   };
 }
 
-export function createAppRouter(history?: RouterHistory) {
-  return createRouter(routerOptions(routeTree, history));
+export function createAppRouter(
+  queryClient: QueryClient,
+  history?: RouterHistory,
+) {
+  return createRouter(routerOptions(routeTree, queryClient, history));
 }
 
 declare module "@tanstack/react-router" {
