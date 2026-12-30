@@ -1,0 +1,15 @@
+{
+  "files": {
+    "includes": [
+      "**",
+      "!!**/node_modules",
+      "!!**/dist",
+      "!!**/.wrangler",
+      "!!**/.cloudflare",
+      "!!spikes",
+      "!!docs"
+    ]
+  },
+  "formatter": { "indentStyle": "space" },
+  "linter": { "enabled": true }
+}

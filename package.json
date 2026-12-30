@@ -1,0 +1,21 @@
+{
+  "name": "vernis",
+  "private": true,
+  "packageManager": "pnpm@11.11.0",
+  "engines": {
+    "node": "26.x",
+    "pnpm": "11.x"
+  },
+  "scripts": {
+    "typecheck": "pnpm -r typecheck",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "build": "pnpm -r build",
+    "dev": "pnpm --filter @vernis/web dev"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "~2.6.0",
+    "typescript": "7.1.2",
+    "wrangler": "4.177.0"
+  }
+}
