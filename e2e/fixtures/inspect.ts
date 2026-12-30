@@ -74,9 +74,11 @@ export async function inspect(page: Page, name: string, inputs: string[] = []) {
   });
   expect(clipped, `${name}: 文字の間隔`).toEqual({ cut: [], wide: false });
   await page.setViewportSize(size);
-  return axe.incomplete.map(({ id, nodes }) => ({
-    name,
-    id,
-    targets: nodes.map((node) => node.target.join(" ")),
-  }));
+  expect(
+    axe.incomplete.map(({ id, nodes }) => ({
+      name,
+      id,
+      targets: nodes.map((node) => node.target.join(" ")),
+    })),
+  ).toEqual([]);
 }

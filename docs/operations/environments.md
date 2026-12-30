@@ -19,6 +19,12 @@
 
 ログには、アプリが出す経路、状態、件数だけを残す。Cloudflareが呼び出しごとに残す記録は、確認メールのリンクのトークンを含むため止める。
 
+## 運営者コマンド
+
+`pnpm ops` の `invite:create`、`work:hide`、`work:unhide` では、検証に `--remote --env staging`、本番に `--remote --env live` を指定する。ローカルでは `--local` だけを指定する。
+
+D1名と本体URLは `apps/web/environments.json` の同じ環境から取得する。`database.id` が未設定の場合や共有URLが別環境の場合はSQLを実行しない。書き込みの確認時は環境名とD1名を照合する。
+
 ## 費用の見積もり
 
 料金は2026-12-31にCloudflareの公式文書で確認した。月額、米ドル、税別。Workers Paidの込み分は、同じアカウントのほかのWorkerと共有する。

@@ -34,7 +34,9 @@ test("TC-01-02 TC-03-03 TC-04-02 TC-04-03 未確認から確認、アドレス�
   await page.getByLabel("新しいメールアドレス").fill(next);
   await page.getByRole("button", { name: "メールアドレスを変更する" }).click();
   await expect(
-    page.getByRole("status").filter({ hasText: `${next} の確認待ち` }),
+    page
+      .getByRole("status")
+      .filter({ hasText: `${next} に確認メールを送信できる場合` }),
   ).toBeVisible();
   const link = await mails.link(next, "change");
   await page.goto(link.replace("token=", "token=broken"));
@@ -93,5 +95,6 @@ test("設定画面は375pxに収まり、アクセシビリティの違反がな
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();
     expect(axe.violations).toEqual([]);
+    expect(axe.incomplete).toEqual([]);
   }
 });

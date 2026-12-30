@@ -3,7 +3,6 @@ import {
   heading,
   login,
   newAccount,
-  newContext,
   signup,
   test,
 } from "./fixtures/account";
@@ -11,7 +10,7 @@ import { mailbox, select } from "./fixtures/mailbox";
 
 test("TC-03-01 TC-03-02 TC-03-E02 確認済みの宛先に届くリンクで再設定できる", async ({
   page,
-  browser,
+  newContext,
 }) => {
   const account = newAccount();
   await signup(page, account);
@@ -19,7 +18,7 @@ test("TC-03-01 TC-03-02 TC-03-E02 確認済みの宛先に届くリンクで再�
   const mails = mailbox(page.request);
   const confirm = await mails.link(account.email, "verify");
 
-  const visitor = await newContext(browser);
+  const visitor = await newContext();
   const other = await visitor.newPage();
   const request = async (email: string) => {
     await other.goto("/forgot-password");
@@ -57,5 +56,4 @@ test("TC-03-01 TC-03-02 TC-03-E02 確認済みの宛先に届くリンクで再�
   await expect(heading(other, "作品一覧")).toBeVisible();
   await page.goto("/works");
   await expect(heading(page, "ログイン")).toBeVisible();
-  await visitor.close();
 });

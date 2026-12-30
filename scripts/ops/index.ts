@@ -9,7 +9,7 @@ const usage = `使い方:
 
 接続先:
   --local
-  --remote --database <名前> --origin <本体のURL>`;
+  --remote --env <staging|live>`;
 
 const [command, ...args] = process.argv.slice(2);
 async function run() {

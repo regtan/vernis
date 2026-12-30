@@ -1,5 +1,8 @@
 import { expect, test, vi } from "vitest";
-import type { Target } from "../../scripts/ops/target.ts";
+import environments from "../../apps/web/environments.json" with {
+  type: "json",
+};
+import { parseTarget, type Target } from "../../scripts/ops/target.ts";
 import { setHidden } from "../../scripts/ops/work.ts";
 
 const shareId = "a".repeat(27);
@@ -14,6 +17,7 @@ function setup(work: Work | undefined, updated = true) {
   const sql: string[] = [];
   const target: Target = {
     remote: true,
+    env: "staging",
     database: "sample",
     origin: "https://example.com",
     execute(text) {
@@ -31,7 +35,7 @@ test("確認した内容を条件にして、非公開にする", async () => {
   const { sql, target, io } = setup(work);
   expect(await setHidden(target, io, url, true)).toBe(true);
   expect(io.confirm).toHaveBeenCalledWith(
-    "リモートの sample: 「It's 夜」を非公開にします。よろしいですか?",
+    "staging の sample: 「It's 夜」を非公開にします。よろしいですか?",
   );
   expect(sql).toHaveLength(2);
   expect(sql[1]).toMatch(/SET hidden_at = \d+\s/);
@@ -87,3 +91,38 @@ test("タイトルの制御文字を、端末にそのまま出さない", async
   expect(shown).not.toMatch(/\\u001b|\u202e/);
   expect(shown).toContain("偽の表示");
 });
+
+test.each(["staging", "live"] as const)(
+  "環境 %s のDBと本体URLを一組で使う",
+  async (env) => {
+    const config = structuredClone(environments);
+    const args = ["--remote", "--env", env];
+    config[env].database.id = null;
+    expect(() => parseTarget(args, config)).toThrow("database.id");
+    const ready = {
+      ...config,
+      [env]: {
+        ...config[env],
+        database: { ...config[env].database, id: "configured" },
+      },
+    };
+    const { target } = parseTarget(args, ready);
+    expect(target).toMatchObject({
+      env,
+      database: config[env].database.name,
+      origin: config[env].appOrigin,
+    });
+    const other = config[env === "live" ? "staging" : "live"];
+    const execute = vi.fn(() => []);
+    const { io } = setup(work);
+    await expect(
+      setHidden(
+        { ...target, execute },
+        io,
+        `${other.appOrigin}/w/${shareId}`,
+        true,
+      ),
+    ).rejects.toThrow();
+    expect(execute).not.toHaveBeenCalled();
+  },
+);

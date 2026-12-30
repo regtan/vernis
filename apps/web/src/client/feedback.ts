@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { commentSchema, reactionSummarySchema } from "@vernis/shared";
 import { ApiFailure } from "./api";
+import { sessionQuery } from "./auth/session";
 import { apiQuery, pageQuery } from "./queries";
 import { refreshShared, sharedPath, sharedQuery } from "./shared";
 
@@ -19,9 +20,17 @@ export const isGone = (error: unknown) =>
   error instanceof ApiFailure && error.status === 404;
 
 /** 取得中の結果を捨てる。古い内容で上書きしないため */
-export function cancelFeed(client: QueryClient, shareId: string) {
+export function cancelFeed(
+  client: QueryClient,
+  shareId: string,
+  reason: "pause" | "write",
+) {
   for (const { queryKey } of [commentsQuery(shareId), reactionsQuery(shareId)])
-    void client.cancelQueries({ queryKey });
+    if (
+      reason === "write" ||
+      client.getQueryState(queryKey)?.data !== undefined
+    )
+      void client.cancelQueries({ queryKey });
 }
 
 let last: Promise<unknown> = Promise.resolve();
@@ -37,8 +46,12 @@ export async function writeFeed<T>(
   task: () => Promise<T>,
 ): Promise<T> {
   writing++;
-  cancelFeed(client, shareId);
-  const turn = last.then(task);
+  cancelFeed(client, shareId, "write");
+  const turn = last.then(() => {
+    if (!client.getQueryData(sessionQuery.queryKey) && navigator.locks)
+      return navigator.locks.request("vernis-feedback", task);
+    return task();
+  });
   last = turn.catch(() => {});
   try {
     return await turn;

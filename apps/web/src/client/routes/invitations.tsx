@@ -46,7 +46,7 @@ export function Invitations() {
   const [target, setTarget] = useState<Invitation | null>(null);
   const revoke = useMutation({
     mutationFn: ({ id }: Invitation) =>
-      requestVoid(`${PATH}/${id}`, { method: "DELETE" }),
+      requestVoid(`${PATH}/${id}`, { method: "DELETE" }, 204),
     onSuccess: () => setTarget(null),
     onSettled: refresh,
   });

@@ -1,10 +1,14 @@
 import { spawnSync } from "node:child_process";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
+import environments from "../../apps/web/environments.json" with {
+  type: "json",
+};
 import local from "../../apps/web/local.json" with { type: "json" };
 
 export interface Target {
   remote: boolean;
+  env: "local" | keyof typeof environments;
   database: string;
   /** 本体のURL。共有URLが同じ環境のものかを確かめる */
   origin: string;
@@ -46,35 +50,55 @@ function execute(remote: boolean, database: string, sql: string) {
   return JSON.parse(stdout)[0].results;
 }
 
-/** 接続先は必ず明示させる。リモートではデータベース名も指定させる */
-export function parseTarget(args: string[]) {
+type Environments = Record<
+  keyof typeof environments,
+  {
+    appOrigin: string;
+    database: { name: string; id: string | null };
+  }
+>;
+
+/** 共有URLの検査とD1の操作には必ず同じ環境の設定を使う */
+export function parseTarget(
+  args: string[],
+  config: Environments = environments,
+) {
   const { values, positionals } = parseArgs({
     args,
     allowPositionals: true,
     options: {
       local: { type: "boolean", default: false },
       remote: { type: "boolean", default: false },
-      database: { type: "string" },
-      origin: { type: "string" },
+      env: { type: "string", multiple: true },
     },
   });
-  const { remote, database, origin } = values;
+  const { remote } = values;
   if (values.local === remote)
     throw new Error("--local か --remote のどちらか一方を指定してください");
-  if (remote && !(database && origin && URL.canParse(origin)))
-    throw new Error(
-      "--remote では --database <名前> と --origin <本体のURL> も指定してください",
-    );
-  if (!remote && (database || origin))
-    throw new Error(
-      "--database と --origin は --remote のときだけ指定できます",
-    );
-  const name = database ?? "vernis";
+  if (!remote && values.env)
+    throw new Error("--env は --remote のときだけ指定できます");
+  if (!remote) {
+    const target: Target = {
+      remote,
+      env: "local",
+      database: "vernis",
+      origin: new URL(local.vars.APP_ORIGIN).origin,
+      execute: (sql) => execute(false, "vernis", sql),
+    };
+    return { target, positionals };
+  }
+  const env = values.env?.[0];
+  if (values.env?.length !== 1 || (env !== "staging" && env !== "live"))
+    throw new Error("--remote では --env <staging|live> を1つ指定してください");
+  const { database, appOrigin } = config[env];
+  if (!database.id?.trim())
+    throw new Error(`${env} の database.id が未設定です`);
   const target: Target = {
     remote,
-    database: name,
-    origin: new URL(origin ?? local.vars.APP_ORIGIN).origin,
-    execute: (sql) => execute(remote, name, sql),
+    env,
+    database: database.name,
+    origin: new URL(appOrigin).origin,
+    execute: (sql) => execute(true, database.name, sql),
   };
   return { target, positionals };
 }

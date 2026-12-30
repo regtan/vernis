@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
-  type Browser,
+  type BrowserContext,
   test as base,
   expect,
   type Page,
@@ -12,20 +12,36 @@ export const origin = local.vars.APP_ORIGIN;
 export const PASSWORD = "correct-horse-battery";
 
 let address = 0;
-/** 回数制限はIPアドレス単位のため、テストごとに分ける */
-export const newContext = (browser: Browser) =>
-  browser.newContext({
-    baseURL: origin,
-    extraHTTPHeaders: {
-      "CF-Connecting-IP": `198.51.${process.pid % 250}.${++address}`,
-    },
-  });
-export const test = base.extend({
-  context: async ({ browser }, use) => {
-    const context = await newContext(browser);
-    await use(context);
-    await context.close();
+export type NewContext = () => Promise<BrowserContext>;
+export const test = base.extend<{ newContext: NewContext }>({
+  newContext: async ({ browser }, use) => {
+    const contexts: BrowserContext[] = [];
+    const failures: unknown[] = [];
+    try {
+      await use(async () => {
+        const context = await browser.newContext({
+          baseURL: origin,
+          // IPアドレス単位の回数制限を他の利用者と共有しない
+          extraHTTPHeaders: {
+            "CF-Connecting-IP": `198.51.${process.pid % 250}.${++address}`,
+          },
+        });
+        contexts.push(context);
+        return context;
+      });
+    } catch (error) {
+      failures.push(error);
+    } finally {
+      const results = await Promise.allSettled(
+        contexts.map((context) => context.close()),
+      );
+      for (const result of results)
+        if (result.status === "rejected") failures.push(result.reason);
+    }
+    if (failures.length)
+      throw new AggregateError(failures, "コンテキストを閉じられませんでした");
   },
+  context: async ({ newContext }, use) => use(await newContext()),
 });
 
 export async function invitationCode(page: Page) {

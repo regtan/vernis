@@ -119,3 +119,29 @@ test("通信に失敗したら、再試行できる", async () => {
   click("再試行");
   await screen.findByTitle("星空");
 });
+
+test("大文字の共有パスは404になる", async () => {
+  serve(() => Response.json(shared(1)));
+  showApp("/W/s1", null);
+  await screen.findByRole("heading", { name: "ページが見つかりません" });
+});
+
+test.each([{ versions: [1, 2, 3] }, { versions: [1] }])(
+  "再訪時に再取得した最新版を表示する（$versions）",
+  async ({ versions }) => {
+    serve(
+      () => Response.json(shared(1, 2)),
+      () => Response.json(shared(...versions)),
+    );
+    const { router } = showApp("/w/s1", null);
+    await screen.findByTitle("星空");
+    await router.navigate({ to: "/" });
+    await waitFor(() => expect(screen.queryByTitle("星空")).toBeNull());
+    await router.navigate({ to: "/w/$shareId", params: { shareId: "s1" } });
+    await waitFor(() =>
+      expect(frame().src).toBe(
+        `http://localhost:8787/v/${Math.max(...versions)}`,
+      ),
+    );
+  },
+);

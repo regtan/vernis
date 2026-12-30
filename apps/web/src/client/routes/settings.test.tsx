@@ -21,7 +21,7 @@ function serve(session: typeof alice, action: () => Response) {
   return fetch;
 }
 
-test("変更の申請後も現在のアドレスを示し、新しい宛先は確認待ちと分かる", async () => {
+test("変更の申請後も入力を残し、届かない場合の再入力を案内する", async () => {
   const fetch = serve(alice, () => Response.json({ status: true }));
   showApp("/settings", alice);
   await screen.findByRole("heading", { name: "設定" });
@@ -35,8 +35,12 @@ test("変更の申請後も現在のアドレスを示し、新しい宛先は�
   fill("新しいメールアドレス", "new@example.com");
   click("メールアドレスを変更する");
   expect((await screen.findByRole("status")).textContent).toContain(
-    "new@example.com の確認待ち",
+    "new@example.com に確認メールを送信できる場合",
   );
+  expect(screen.getByRole("status").textContent).toContain("再入力");
+  expect(
+    screen.getByLabelText<HTMLInputElement>("新しいメールアドレス").value,
+  ).toBe("new@example.com");
   screen.getByText("alice@example.com");
   screen.getByText("確認済み");
 });

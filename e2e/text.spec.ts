@@ -20,7 +20,7 @@ const injected = (page: Page) =>
 
 test("TC-17-E01 名前、本文、タイトルのタグは、文字のまま表示する", async ({
   page,
-  browser,
+  newContext,
 }) => {
   await signup(page, { ...newAccount(), displayName: ownerName });
   await expect(heading(page, "作品一覧")).toBeVisible();
@@ -36,7 +36,7 @@ test("TC-17-E01 名前、本文、タイトルのタグは、文字のまま表�
   const list = await (await page.request.get("/api/v1/works")).json();
   const { shareUrl } = list.items[0];
 
-  const guest = await openAsGuest(browser, shareUrl);
+  const guest = await openAsGuest(newContext, shareUrl);
   await postComment(guest, body, guestName);
   await guest.reload();
   await expect(heading(guest, title)).toBeVisible();
@@ -50,5 +50,4 @@ test("TC-17-E01 名前、本文、タイトルのタグは、文字のまま表�
     await expect(injected(target)).toHaveCount(0);
     expect(await executed(target)).toEqual([]);
   }
-  await guest.context().close();
 });

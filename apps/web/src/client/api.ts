@@ -99,8 +99,10 @@ export async function request<Schema extends z.ZodType>(
 export async function requestVoid(
   path: `/api/${string}`,
   options: RequestOptions,
+  expectedStatus: number,
 ): Promise<void> {
-  await send(path, options);
+  const response = await send(path, options);
+  if (response.status !== expectedStatus) throw new ConnectionFailure();
 }
 
 /** 認証APIへの操作。結果は使わず、必要ならセッションを取得し直す */

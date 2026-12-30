@@ -139,3 +139,20 @@ test("取得できるまで件数を示さず、失敗したら再試行でき�
   click("再試行");
   await screen.findByRole("button", { name: "いいね 2件" });
 });
+
+test("PUTの応答が失われても送信中の取り消しを反映する", async () => {
+  const server = serveWork();
+  showApp("/w/s1", null);
+  await screen.findByRole("button", { name: "いいね 2件" });
+  const reply = hold(server);
+  await press("いいね");
+  await waitFor(() => expect(server.count("PUT")).toBe(1));
+  await press("いいね");
+  server.reactions = server.reactions.map((item) =>
+    item.key === "like" ? { ...item, reacted: true, count: 3 } : item,
+  );
+  await reply(new Response("応答なし"));
+  await waitFor(() => expect(server.count("DELETE /reactions/like")).toBe(1));
+  await reply();
+  await waitFor(() => expect(state("いいね")).toEqual(["2", "false"]));
+});

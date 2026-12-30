@@ -11,10 +11,12 @@ import {
 } from "./feedback";
 import { refreshShared } from "./shared";
 
+type Choice = { on: boolean };
+
 /** 確定した件数に、まだ送り終えていない希望の状態を重ねる */
-function overlay(items: ReactionSummary[], wanted: Map<ReactionKey, boolean>) {
+function overlay(items: ReactionSummary[], wanted: Map<ReactionKey, Choice>) {
   return items.map((item) => {
-    const reacted = wanted.get(item.key) ?? item.reacted;
+    const reacted = wanted.get(item.key)?.on ?? item.reacted;
     const change = Number(reacted) - Number(item.reacted);
     return { ...item, reacted, count: item.count + change };
   });
@@ -26,19 +28,20 @@ export function useReactions(shareId: string) {
   const query = useQuery(reactionsQuery(shareId));
   const { queryKey } = reactionsQuery(shareId);
   const path = reactionsPath(shareId);
-  const wanted = useRef(new Map<ReactionKey, boolean>());
+  const wanted = useRef(new Map<ReactionKey, Choice>());
   const sending = useRef(false);
   const [, update] = useReducer((count: number) => count + 1, 0);
   const [failure, setFailure] = useState<unknown>(null);
 
-  async function send(key: ReactionKey, on: boolean) {
+  async function send(key: ReactionKey, choice: Choice) {
     try {
       const items = await request(`${path}/${key}`, reactionsSchema, {
-        method: on ? "PUT" : "DELETE",
+        method: choice.on ? "PUT" : "DELETE",
       });
       client.setQueryData(queryKey, items);
     } catch (error) {
-      wanted.current.delete(key);
+      // 同じ値に戻った場合も、送信後の操作は別の希望として残す
+      if (wanted.current.get(key) === choice) wanted.current.delete(key);
       setFailure(error);
       if (isGone(error)) void refreshShared(client, shareId);
       // 応答がなくても変更は済んでいることがあるため、件数を確かめる
@@ -56,7 +59,8 @@ export function useReactions(shareId: string) {
     for (;;) {
       const items = client.getQueryData(queryKey);
       const next = [...wanted.current].find(
-        ([key, on]) => items?.find((item) => item.key === key)?.reacted !== on,
+        ([key, { on }]) =>
+          items?.find((item) => item.key === key)?.reacted !== on,
       );
       if (!next) break;
       await send(...next);
@@ -75,7 +79,7 @@ export function useReactions(shareId: string) {
       const shown = items?.find((item) => item.key === key);
       if (!shown) return;
       setFailure(null);
-      wanted.current.set(key, !shown.reacted);
+      wanted.current.set(key, { on: !shown.reacted });
       update();
       if (sending.current) return;
       sending.current = true;

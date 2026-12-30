@@ -66,6 +66,7 @@ test("アップロード画面は375pxに収まり、アクセシビリティの
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();
     expect(axe.violations).toEqual([]);
+    expect(axe.incomplete).toEqual([]);
   };
   const input = page.getByLabel("HTMLファイル");
   const file = (name: string, content: string) => ({

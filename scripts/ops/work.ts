@@ -38,7 +38,9 @@ export async function setHidden(
     );
     return true;
   }
-  const place = target.remote ? `リモートの ${target.database}` : "ローカル";
+  const place = target.remote
+    ? `${target.env} の ${target.database}`
+    : "ローカル";
   const action = hidden ? "非公開にします" : "公開に戻します";
   if (!(await io.confirm(`${place}: ${label}を${action}。よろしいですか?`))) {
     io.print("中止しました。何も変更していません。");

@@ -1,16 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
-import {
-  expect,
-  heading,
-  newAccount,
-  newContext,
-  signup,
-  test,
-} from "./fixtures/account";
+import { expect, heading, newAccount, signup, test } from "./fixtures/account";
 
 test("TC-05-01 TC-05-03 発行、コピー、取り消しができる", async ({
   page,
-  browser,
+  newContext,
 }) => {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await signup(page, newAccount());
@@ -33,7 +26,7 @@ test("TC-05-01 TC-05-03 発行、コピー、取り消しができる", async ({
     new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();
-  expect((await axe()).violations).toEqual([]);
+  expect(await axe()).toMatchObject({ violations: [], incomplete: [] });
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -51,7 +44,7 @@ test("TC-05-01 TC-05-03 発行、コピー、取り消しができる", async ({
   await open.click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText(code.slice(-4));
-  expect((await axe()).violations).toEqual([]);
+  expect(await axe()).toMatchObject({ violations: [], incomplete: [] });
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await expect(open).toBeFocused();
@@ -63,11 +56,10 @@ test("TC-05-01 TC-05-03 発行、コピー、取り消しができる", async ({
   await expect(row).toContainText("取消済み");
   expect(deletes).toHaveLength(1);
 
-  const visitor = await newContext(browser);
+  const visitor = await newContext();
   const other = await visitor.newPage();
   await signup(other, newAccount(), code);
   await expect(other.getByText("この招待コードは使えません")).toBeVisible();
-  await visitor.close();
 });
 
 test("上限に達したら案内し、1件取り消すと再び発行できる", async ({ page }) => {

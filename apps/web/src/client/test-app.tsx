@@ -3,8 +3,7 @@ import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { OwnedWork } from "@vernis/shared";
 import { type Session, sessionQuery } from "./auth/session";
-import { createQueryClient } from "./queries";
-import { createAppRouter } from "./router";
+import { createApp } from "./router";
 
 export const alice: NonNullable<Session> = {
   user: { name: "アリス", email: "alice@example.com", emailVerified: true },
@@ -25,12 +24,10 @@ export const work = (values: Partial<OwnedWork> = {}): OwnedWork => ({
 
 /** 画面全体を、指定したログイン状態で描画する */
 export function showApp(path: string, session: Session) {
-  const client = createQueryClient();
-  client.setQueryData(sessionQuery.queryKey, session);
-  const router = createAppRouter(
-    client,
+  const { client, router } = createApp(
     createMemoryHistory({ initialEntries: [path] }),
   );
+  client.setQueryData(sessionQuery.queryKey, session);
   render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
