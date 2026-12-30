@@ -4,7 +4,9 @@ import { ErrorNotice } from "./Status";
 /** 一覧の失敗と続きの取得。失敗しても、表示済みの行と続きの位置は残る */
 export function LoadMore({
   list,
+  label = "続きを表示",
 }: {
+  label?: string;
   list: {
     error: unknown;
     isError: boolean;
@@ -33,7 +35,7 @@ export function LoadMore({
       disabled={list.isFetchingNextPage}
       onClick={() => void list.fetchNextPage()}
     >
-      {list.isFetchingNextPage ? "読み込んでいます" : "続きを表示"}
+      {list.isFetchingNextPage ? "読み込んでいます" : label}
     </Button>
   );
 }

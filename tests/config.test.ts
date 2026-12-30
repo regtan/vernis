@@ -10,6 +10,7 @@ test("TC-15-03 配信には共通のR2と本体RPCだけを設定する", () => 
     name: "vernis-content",
     main: "src/index.ts",
     compatibility_date: web.compatibility_date,
+    vars: { APP_ORIGIN: web.vars.APP_ORIGIN },
     r2_buckets: web.r2_buckets,
     services: [
       {

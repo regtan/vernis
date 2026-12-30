@@ -6,6 +6,8 @@ export class ApiFailure extends Error {
     readonly status: number,
     readonly code: ErrorCode,
     readonly fields?: Record<string, string>,
+    /** 429のとき、次に試せるまでの秒数 */
+    readonly retryAfter?: number,
   ) {
     super(code);
   }
@@ -61,7 +63,8 @@ async function send(path: `/api/${string}`, options: RequestOptions) {
   );
   if (!parsed.success) throw new ConnectionFailure();
   const { code, fields } = parsed.data.error;
-  throw new ApiFailure(response.status, code, fields);
+  const retryAfter = Number(response.headers.get("Retry-After")) || undefined;
+  throw new ApiFailure(response.status, code, fields, retryAfter);
 }
 
 async function readJson(response: Response, signal?: AbortSignal) {

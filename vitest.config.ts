@@ -9,7 +9,6 @@ import local from "./apps/web/local.json" with { type: "json" };
 
 const workers = [
   "apps/**/src/**/*.workers.test.ts",
-  "apps/content/src/bindings.test.ts",
   "apps/web/src/server/db/migrations.test.ts",
   "apps/web/src/server/pagination.test.ts",
   "apps/web/src/server/**/*.integration.test.ts",
@@ -22,7 +21,8 @@ if (
   !content.main ||
   !bucket.bucket_name ||
   !resolver ||
-  resolver.service !== local.name
+  resolver.service !== local.name ||
+  content.vars.APP_ORIGIN !== local.vars.APP_ORIGIN
 )
   throw new Error("配信Workerの接続設定が不正です");
 const project = "workers";
@@ -61,7 +61,7 @@ export default defineConfig({
                   compatibilityDate,
                   modules: true,
                   script: await bundleContent(content.main),
-                  bindings: { SMOKE: "1" },
+                  bindings: content.vars,
                   r2Buckets: { [bucket.binding]: bucket.bucket_name },
                   serviceBindings: {
                     [resolver.binding]: {

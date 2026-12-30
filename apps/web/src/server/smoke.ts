@@ -19,24 +19,4 @@ export const smokeRoutes = new Hono<{ Bindings: Env }>()
       .bind(row.id, row.codeHash, row.codeHint, row.createdAt, row.expiresAt)
       .run();
     return c.text(code);
-  })
-  .get("/__smoke/:id", async (c) => {
-    const { env } = c;
-    const id = c.req.param("id");
-    if (env.SMOKE !== "1" || !/^[a-f0-9-]{36}$/.test(id))
-      return c.body(null, 404);
-    const objectKey = `smoke/${crypto.randomUUID()}`;
-    await env.DB.exec(
-      "CREATE TABLE IF NOT EXISTS smoke (id TEXT PRIMARY KEY, objectKey TEXT NOT NULL)",
-    );
-    await env.WORKS_BUCKET.put(objectKey, `配信 ${id}`);
-    try {
-      await env.DB.prepare("INSERT INTO smoke VALUES (?, ?)")
-        .bind(id, objectKey)
-        .run();
-    } catch (error) {
-      await env.WORKS_BUCKET.delete(objectKey);
-      throw error;
-    }
-    return c.text(`本体 ${id}`);
   });

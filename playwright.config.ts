@@ -32,7 +32,7 @@ export default defineConfig({
       env,
     },
     {
-      command: "pnpm dev:content --var SMOKE:1",
+      command: "pnpm dev:content",
       port: Number(new URL(local.vars.CONTENT_ORIGIN).port),
       reuseExistingServer: false,
       env,

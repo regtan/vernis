@@ -39,7 +39,10 @@ const authMessages: Record<string, string> = {
 export function errorMessage(error: unknown): string {
   if (error instanceof AuthFailure)
     return authMessages[error.code] ?? messages.INTERNAL_ERROR;
-  if (error instanceof ApiFailure) return messages[error.code];
+  if (error instanceof ApiFailure)
+    return error.code === "RATE_LIMITED" && error.retryAfter
+      ? `操作の回数が上限に達しました。${error.retryAfter}秒ほど待ってからお試しください。`
+      : messages[error.code];
   if (error instanceof UncertainFailure) return error.message;
   return "通信できませんでした。接続を確認して、再度お試しください。";
 }

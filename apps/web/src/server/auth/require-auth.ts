@@ -12,14 +12,24 @@ export interface AuthEnv {
   Variables: AuthVariables;
 }
 
-export const requireAuth: MiddlewareHandler<AuthEnv> = async (c, next) => {
+/** ログイン中の利用者。未ログインならnull、照会できなければ例外 */
+export async function currentUser(c: {
+  env: Env;
+  executionCtx: Pick<ExecutionContext, "waitUntil">;
+  req: { raw: Request };
+}) {
   const session = await createAuth(c.env, c.executionCtx).api.getSession({
     headers: c.req.raw.headers,
     // ここで延長するとCookieの期限が延びない。延長は/get-sessionに任せる
     query: { disableRefresh: true },
   });
-  if (!session) return failure(c, 401, "UNAUTHENTICATED", "ログインが必要です");
-  c.set("userId", session.user.id);
-  c.set("displayName", session.user.name);
+  return session && { id: session.user.id, name: session.user.name };
+}
+
+export const requireAuth: MiddlewareHandler<AuthEnv> = async (c, next) => {
+  const user = await currentUser(c);
+  if (!user) return failure(c, 401, "UNAUTHENTICATED", "ログインが必要です");
+  c.set("userId", user.id);
+  c.set("displayName", user.name);
   await next();
 };

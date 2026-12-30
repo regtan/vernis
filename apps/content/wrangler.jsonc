@@ -2,6 +2,7 @@
   "name": "vernis-content",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-17",
+  "vars": { "APP_ORIGIN": "http://localhost:5173" },
   "r2_buckets": [{ "binding": "WORKS_BUCKET", "bucket_name": "vernis-works" }],
   "services": [
     {

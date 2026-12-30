@@ -40,6 +40,14 @@ const resetPasswordRoute = createRoute({
     "ResetPassword",
   ),
 });
+const sharedWorkRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/w/$shareId",
+  component: lazyRouteComponent(
+    () => import("./routes/shared-work"),
+    "SharedWork",
+  ),
+});
 
 const guestRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -109,6 +117,7 @@ const routeTree = rootRoute.addChildren([
   indexRoute,
   forgotPasswordRoute,
   resetPasswordRoute,
+  sharedWorkRoute,
   guestRoute.addChildren([loginRoute, signupRoute]),
   protectedRoute.addChildren([
     worksRoute,
