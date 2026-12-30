@@ -1,5 +1,14 @@
-import { type InvitationStatus, LIMITS } from "@vernis/shared";
+import {
+  type Invitation,
+  type InvitationStatus,
+  LIMITS,
+  type Page,
+} from "@vernis/shared";
+import { and, eq } from "drizzle-orm";
+import type { Db } from "../db/client";
+import { invitation } from "../db/schema";
 import { Conflict } from "../errors";
+import { type PageQuery, pagination } from "../pagination";
 import { hashCode, newInvitation } from "./invitation-code";
 
 /** 使用済みにしてから利用者を記録するまでを、登録の処理中とみなす時間 */
@@ -17,6 +26,36 @@ export function invitationStatus(
   if (usedAt !== null) return "used";
   if (revokedAt !== null) return "revoked";
   return expiresAt > now ? "unused" : "expired";
+}
+
+type InvitationRow = InvitationState &
+  Pick<typeof invitation.$inferSelect, "id" | "codeHint" | "createdAt">;
+/** 応答に使う項目だけを選ぶ */
+export function toInvitation(row: InvitationRow, now: number): Invitation {
+  return {
+    id: row.id,
+    codeHint: row.codeHint,
+    status: invitationStatus(row, now),
+    createdAt: new Date(row.createdAt).toISOString(),
+    expiresAt: new Date(row.expiresAt).toISOString(),
+  };
+}
+
+export async function listInvitations(
+  db: Db,
+  issuedBy: string,
+  query: PageQuery,
+): Promise<Page<Invitation>> {
+  const { where, orderBy, take, page } = pagination(query, invitation, "desc");
+  const rows = await db
+    .select()
+    .from(invitation)
+    .where(and(eq(invitation.issuedBy, issuedBy), where))
+    .orderBy(...orderBy)
+    .limit(take);
+  const { items, nextCursor } = page(rows);
+  const now = Date.now();
+  return { items: items.map((row) => toInvitation(row, now)), nextCursor };
 }
 
 // invitationStatus() の unused と同じ条件。?は現在時刻
@@ -116,6 +155,22 @@ export async function releaseClaim(
       "UPDATE invitation SET used_at = NULL WHERE id = ? AND used_at = ? AND used_at >= ? AND used_by IS NULL",
     )
     .bind(claim.id, claim.usedAt, now - CLAIM_MS)
+    .run();
+  return meta.changes === 1;
+}
+
+/** 本人の未使用のコードだけを取り消す */
+export async function revokeInvitation(
+  db: D1Database,
+  id: string,
+  issuedBy: string,
+  now = Date.now(),
+) {
+  const { meta } = await db
+    .prepare(
+      `UPDATE invitation SET revoked_at = ? WHERE id = ? AND issued_by = ? AND ${USABLE}`,
+    )
+    .bind(now, id, issuedBy, now)
     .run();
   return meta.changes === 1;
 }

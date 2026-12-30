@@ -29,8 +29,10 @@ const querySchema = z.object({
     .optional(),
 });
 
+export type PageQuery = z.input<typeof querySchema>;
+
 export function pagination(
-  query: z.input<typeof querySchema>,
+  query: PageQuery,
   columns: { createdAt: SQLiteColumn; id: SQLiteColumn },
   direction: "asc" | "desc",
 ) {

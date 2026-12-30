@@ -7,7 +7,7 @@ export interface AuthVariables {
   userId: string;
   displayName: string;
 }
-interface AuthEnv {
+export interface AuthEnv {
   Bindings: Env;
   Variables: AuthVariables;
 }

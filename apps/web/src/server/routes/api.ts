@@ -3,6 +3,7 @@ import { authHandler } from "../auth/handler";
 import type { Env } from "../env";
 import { failure, handleError } from "../errors";
 import { headers } from "../headers";
+import { invitationRoutes } from "./invitations";
 import { signupRoutes } from "./signup";
 
 export function createApp() {
@@ -24,6 +25,7 @@ export function createApp() {
   });
   app.all("/api/auth/*", authHandler);
   app.route("/api/v1/signup", signupRoutes);
+  app.route("/api/v1/invitations", invitationRoutes);
   app.notFound((c) => {
     if (c.req.path === "/api" || c.req.path.startsWith("/api/"))
       return failure(c, 404, "NOT_FOUND", "見つかりませんでした");
