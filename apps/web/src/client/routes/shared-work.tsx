@@ -12,6 +12,7 @@ import { ErrorNotice, Loading, NotFound } from "../components/Status";
 import { WorkFrame } from "../components/WorkFrame";
 import { refreshShared, sharedQuery } from "../shared";
 import { usePageTitle } from "../title";
+import { useFeedRefresh } from "../use-feed-refresh";
 
 export function SharedWork() {
   const { shareId } = useParams({ from: "/w/$shareId" });
@@ -32,6 +33,7 @@ export function SharedWork() {
 
 function Viewer({ shareId, work }: { shareId: string; work: Work }) {
   usePageTitle(work.title);
+  useFeedRefresh(shareId);
   const client = useQueryClient();
   // 見ている間に版が増えても、表示は切り替えない
   const [versionNo, setVersionNo] = useState(work.latestVersionNo);
