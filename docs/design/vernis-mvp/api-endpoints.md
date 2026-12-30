@@ -23,7 +23,7 @@
 
 ### 不正なリクエストの防止 🟡
 
-- 独自APIの `POST`・`PATCH`・`PUT`・`DELETE` は、`Origin` が本体ドメインと一致しなければ `403 FORBIDDEN_ORIGIN` を返す
+- 独自APIと認証の `POST`・`PATCH`・`PUT`・`DELETE` は、`Origin` が本体ドメインと一致しなければ `403 FORBIDDEN_ORIGIN` を返す
 - CORSは許可しない
 
 ### 主なステータス 🟡

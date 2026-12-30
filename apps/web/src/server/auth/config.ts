@@ -34,6 +34,8 @@ export function createAuth(
     secret: env.BETTER_AUTH_SECRET,
     // 既定のログはメールアドレスを含む。失敗はhandler.tsで経路と状態だけを残す
     logger: { disabled: true },
+    // 任せると、障害時にSQLと値がログに残る。例外はhandleErrorで処理する
+    onAPIError: { throw: true },
     // D1は対話型トランザクションに対応しない
     database: drizzleAdapter(createDb(env.DB), {
       provider: "sqlite",
