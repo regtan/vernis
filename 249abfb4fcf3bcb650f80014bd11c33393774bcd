@@ -1,0 +1,14 @@
+## 実施した作業
+- pnpm workspace、`apps/web`、`apps/content`、`packages/shared`、`scripts/ops`、`e2e` の骨組みを作成（実装はcodex）
+- TypeScript strict、Biome、Viteの設定と、READMEの開発手順を追加（READMEは直前のコミットに含まれる）
+- TASK-0043・0044の文書に、作品配信で `workers.dev` を使う方針を反映
+
+## 背景・経緯
+- 後続タスクの土台。`spikes/better-auth` は使い捨てのため、検査の対象から外した
+
+## 詰まったポイント
+- Cloudflare Viteプラグイン 2.2.3は `wrangler.jsonc` だけだとビルドを止める。本体は `cloudflare.config.ts` を採用し、読み替えを `overview.md` に記載した
+- レビューで、共有パッケージの参照切れを検出できないと分かり、両アプリからの参照を加えた
+
+## 次のステップ
+- TASK-0003（2つのWorkerのローカル連携とテスト基盤）。`test` スクリプトもそこで追加する
