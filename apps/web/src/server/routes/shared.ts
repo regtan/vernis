@@ -1,17 +1,30 @@
+import {
+  createCommentRequestSchema,
+  guestCommentRequestSchema,
+} from "@vernis/shared";
 import { type Context, Hono } from "hono";
 import { currentUser } from "../auth/require-auth";
 import { createDb } from "../db/client";
 import type { Env } from "../env";
 import { failure } from "../errors";
+import { limitByIp } from "../rate-limit";
+import { issueGuest, readActor } from "../services/actor";
+import {
+  createComment,
+  deleteComment,
+  listComments,
+} from "../services/comments";
 import { getSharedWork } from "../services/shared-works";
+import { validate } from "../validate";
 
 /** 削除、非公開、不明を区別せずに返す */
-const notFound = (c: Context) =>
-  failure(c, 404, "NOT_FOUND", "作品が見つかりません");
+const notFound = (c: Context, message = "作品が見つかりません") =>
+  failure(c, 404, "NOT_FOUND", message);
 
 /** ログインしていない閲覧者も使う */
 export const sharedRoutes = new Hono<{ Bindings: Env }>()
   .use(async (c, next) => {
+    if (c.req.method !== "GET") await limitByIp(c, c.env.FEEDBACK_LIMITER);
     await next();
     // 削除と非公開をすぐに反映する。応答は閲覧者によっても変わる
     c.header("Cache-Control", "private, no-store");
@@ -25,4 +38,40 @@ export const sharedRoutes = new Hono<{ Bindings: Env }>()
       c.env.CONTENT_ORIGIN,
     );
     return work ? c.json(work) : notFound(c);
+  })
+  .get("/:shareId/comments", async (c) => {
+    const comments = await listComments(
+      createDb(c.env.DB),
+      c.req.param("shareId"),
+      await readActor(c),
+      c.req.query(),
+    );
+    return comments ? c.json(comments) : notFound(c);
+  })
+  .post(
+    "/:shareId/comments",
+    validate("json", createCommentRequestSchema),
+    async (c) => {
+      const input = c.req.valid("json");
+      const known = await readActor(c);
+      const authorName =
+        known?.kind === "user"
+          ? known.name
+          : guestCommentRequestSchema.parse(input).guestName;
+      const comment = await createComment(
+        c.env.DB,
+        c.req.param("shareId"),
+        known ?? (await issueGuest(c)),
+        input,
+        authorName,
+      );
+      return comment ? c.json(comment, 201) : notFound(c);
+    },
+  )
+  .delete("/:shareId/comments/:commentId", async (c) => {
+    const actor = await readActor(c);
+    const { shareId, commentId } = c.req.param();
+    return actor && (await deleteComment(c.env.DB, shareId, commentId, actor))
+      ? c.body(null, 204)
+      : notFound(c, "コメントが見つかりません");
   });

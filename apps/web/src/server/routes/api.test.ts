@@ -5,6 +5,11 @@ import { Conflict, RateLimited } from "../errors";
 import { validate } from "../validate";
 import { createApp } from "./api";
 
+const bindings = {
+  ...local.vars,
+  FEEDBACK_LIMITER: { limit: async () => ({ success: true }) },
+};
+
 const path = "/api/v1/shared/private-token";
 const origin = local.vars.APP_ORIGIN;
 afterEach(() => {
@@ -26,7 +31,7 @@ test.each(["POST", "PUT", "PATCH", "DELETE"])(
       const res = await app.request(
         path,
         { method, headers: value ? { Origin: value } : {} },
-        local.vars,
+        bindings,
       );
       expect(res.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
       expect(res.headers.has("Access-Control-Allow-Origin")).toBe(false);
@@ -78,7 +83,7 @@ test("例外と入力値を応答・ログに含めない", async () => {
           email: "private-@@",
         }),
       },
-      local.vars,
+      bindings,
     );
     expect(res.status).toBe(status);
     expect(res.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
@@ -105,7 +110,7 @@ test("プリフライトと未定義APIを許可しない", async () => {
     const res = await app.request(
       "/api/v1/undefined",
       { method, headers: { origin } },
-      local.vars,
+      bindings,
     );
     expect(res.status).toBe(404);
     expect(res.headers.has("Access-Control-Allow-Origin")).toBe(false);
@@ -131,7 +136,7 @@ test("壊れたJSONと型の違反を400にし、入力値を返さない", asyn
         headers: { origin, "Content-Type": "application/json" },
         body,
       },
-      local.vars,
+      bindings,
     );
   const broken = await send('{"title":"private-');
   expect(broken.status).toBe(400);
