@@ -24,7 +24,7 @@ export function Form<Schema extends z.ZodType>({
   toFieldErrors?: (error: unknown) => Errors;
   submitLabel: string;
   pendingLabel: string;
-  children: (errors: Errors) => ReactNode;
+  children: (errors: Errors, pending: boolean) => ReactNode;
 }) {
   const form = useRef<HTMLFormElement>(null);
   const sending = useRef(false);
@@ -70,7 +70,7 @@ export function Form<Schema extends z.ZodType>({
       }}
     >
       {unexplained && <ErrorNotice error={mutation.error} />}
-      {children(errors)}
+      {children(errors, mutation.isPending)}
       <Button type="submit" disabled={mutation.isPending}>
         {mutation.isPending ? pendingLabel : submitLabel}
       </Button>

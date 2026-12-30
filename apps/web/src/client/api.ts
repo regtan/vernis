@@ -14,6 +14,9 @@ export class ApiFailure extends Error {
 /** 応答がない、または解釈できない。再試行を案内する */
 export class ConnectionFailure extends Error {}
 
+/** 送信は届いたかもしれない。messageで、結果の確かめ方を案内する */
+export class UncertainFailure extends Error {}
+
 interface RequestOptions {
   method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   /** FormDataはそのまま、それ以外はJSONとして送る */

@@ -91,13 +91,23 @@ const worksRoute = createRoute({
   path: "/works",
   component: lazyRouteComponent(() => import("./routes/works"), "Works"),
 });
+const newWorkRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: "/works/new",
+  component: lazyRouteComponent(() => import("./routes/works-new"), "NewWork"),
+});
 
 const routeTree = rootRoute.addChildren([
   indexRoute,
   forgotPasswordRoute,
   resetPasswordRoute,
   guestRoute.addChildren([loginRoute, signupRoute]),
-  protectedRoute.addChildren([worksRoute, invitationsRoute, settingsRoute]),
+  protectedRoute.addChildren([
+    worksRoute,
+    newWorkRoute,
+    invitationsRoute,
+    settingsRoute,
+  ]),
 ]);
 
 export function routerOptions<Tree extends AnyRoute>(

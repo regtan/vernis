@@ -1,5 +1,5 @@
 import type { ErrorCode } from "@vernis/shared";
-import { ApiFailure, AuthFailure } from "./api";
+import { ApiFailure, AuthFailure, UncertainFailure } from "./api";
 
 const messages: Record<ErrorCode, string> = {
   VALIDATION_ERROR: "入力内容を確認してください。",
@@ -40,6 +40,7 @@ export function errorMessage(error: unknown): string {
   if (error instanceof AuthFailure)
     return authMessages[error.code] ?? messages.INTERNAL_ERROR;
   if (error instanceof ApiFailure) return messages[error.code];
+  if (error instanceof UncertainFailure) return error.message;
   return "通信できませんでした。接続を確認して、再度お試しください。";
 }
 
