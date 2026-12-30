@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import {
   type OwnedWorkDetail,
+  ownedVersionSchema,
   ownedWorkDetailSchema,
   ownedWorkSchema,
 } from "@vernis/shared";
@@ -8,13 +9,17 @@ import {
   ApiFailure,
   ConnectionFailure,
   request,
+  requestVoid,
   UncertainFailure,
 } from "./api";
 import { errorMessage, fieldErrors } from "./messages";
-import { pageQuery } from "./queries";
+import { apiQuery, pageQuery } from "./queries";
 
 export const WORKS = "/api/v1/works";
 export const worksQuery = pageQuery(WORKS, ownedWorkSchema);
+const workPath = (id: string) => `${WORKS}/${encodeURIComponent(id)}` as const;
+export const workQuery = (id: string) =>
+  apiQuery(workPath(id), ownedWorkDetailSchema);
 
 /** 一覧と、すべての詳細を取得し直す */
 export const refreshWorks = (client: QueryClient) =>
@@ -44,6 +49,27 @@ export function createWork(
     "投稿できたか確認できませんでした。作品一覧に作品がなければ、もう一度投稿してください。",
   );
 }
+
+export function addVersion(id: string, file: File) {
+  const body = new FormData();
+  body.set("file", file);
+  return orUncertain(
+    request(`${workPath(id)}/versions`, ownedVersionSchema, {
+      method: "POST",
+      body,
+    }),
+    "版を追加できたか確認できませんでした。版の一覧に新しい版がなければ、もう一度追加してください。",
+  );
+}
+
+export const renameWork = (id: string, title: string) =>
+  request(workPath(id), ownedWorkSchema, { method: "PATCH", body: { title } });
+
+export const deleteVersion = (id: string, versionNo: number) =>
+  requestVoid(`${workPath(id)}/versions/${versionNo}`, { method: "DELETE" });
+
+export const deleteWork = (id: string) =>
+  requestVoid(workPath(id), { method: "DELETE" });
 
 /** ファイルの誤りは、選択欄の近くに表示する */
 export function uploadErrors(error: unknown) {

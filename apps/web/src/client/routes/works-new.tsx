@@ -103,6 +103,9 @@ function Created({
       <p>このURLを共有すると、相手はログインせずに作品を見られます。</p>
       <CopyUrl url={work.shareUrl} title={work.title} showUrl />
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <Link to="/works/$id" params={{ id: work.id }} className={linkClass}>
+          この作品を管理する
+        </Link>
         <Link to="/works" className={linkClass}>
           作品一覧へ
         </Link>
