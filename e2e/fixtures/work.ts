@@ -1,0 +1,60 @@
+import type { Browser, Page } from "@playwright/test";
+import {
+  expect,
+  heading,
+  newAccount,
+  newContext,
+  origin,
+  signup,
+} from "./account";
+
+/** 本文に目印を入れた、版ごとのHTML */
+export const versionHtml = (no: number, body = "") =>
+  `<!doctype html><title>朝の空</title><p>版の目印${no}。</p>${body}`;
+const multipart = (html: string) => ({
+  file: {
+    name: "sample.html",
+    mimeType: "text/html",
+    buffer: Buffer.from(html),
+  },
+});
+const headers = { Origin: origin };
+
+/** 登録した投稿者として、画面を通さずに作品を操作する */
+export async function publish(page: Page, ...versions: string[]) {
+  await signup(page, newAccount());
+  await expect(heading(page, "作品一覧")).toBeVisible();
+  const call = async (
+    method: "post" | "delete",
+    path: string,
+    html?: string,
+  ) => {
+    const response = await page.request[method](`/api/v1/works${path}`, {
+      headers,
+      ...(html !== undefined && { multipart: multipart(html) }),
+    });
+    expect(response.ok(), `${method} ${path}`).toBe(true);
+    return response;
+  };
+  const [first, ...rest] = versions;
+  const created = await (await call("post", "", first)).json();
+  const id: string = created.id;
+  const work = {
+    id,
+    url: created.shareUrl as string,
+    addVersion: (html: string) => call("post", `/${id}/versions`, html),
+    deleteVersion: (no: number) => call("delete", `/${id}/versions/${no}`),
+    remove: () => call("delete", `/${id}`),
+  };
+  for (const html of rest) await work.addVersion(html);
+  return work;
+}
+
+export async function openAsGuest(browser: Browser, url: string) {
+  const context = await newContext(browser);
+  const page = await context.newPage();
+  await page.goto(url);
+  return page;
+}
+export const workFrame = (page: Page) =>
+  page.frameLocator('iframe[title="朝の空"]');

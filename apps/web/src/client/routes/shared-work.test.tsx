@@ -1,0 +1,121 @@
+// @vitest-environment jsdom
+
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { type SharedWork, WORK_SANDBOX } from "@vernis/shared";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { click, showApp } from "../test-app";
+
+beforeEach(() => {
+  vi.stubGlobal("scrollTo", vi.fn());
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+const shared = (...versions: number[]): SharedWork => ({
+  title: "星空",
+  ownerName: "アリス",
+  isOwner: false,
+  latestVersionNo: Math.max(...versions),
+  versions: versions.map((versionNo) => ({
+    versionNo,
+    contentUrl: `http://localhost:8787/v/${versionNo}`,
+    createdAt: "2026-12-01T00:00:00.000Z",
+  })),
+});
+/** 共有情報への応答を順に返す。最後の応答は繰り返す */
+function serve(...replies: (() => Response | Promise<Response>)[]) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (path: string) => {
+      if (path !== "/api/v1/shared/s1")
+        return Response.json(
+          path.endsWith("/comments") ? { items: [], nextCursor: null } : [],
+        );
+      return (replies.length > 1 ? replies.shift() : replies[0])?.();
+    }),
+  );
+}
+const notFound = () =>
+  Response.json(
+    { error: { code: "NOT_FOUND", message: "x" } },
+    { status: 404 },
+  );
+const frame = () => screen.getByTitle<HTMLIFrameElement>("星空");
+const picker = () => screen.getByLabelText<HTMLSelectElement>("版");
+const pick = (versionNo: number) =>
+  fireEvent.change(picker(), { target: { value: `${versionNo}` } });
+
+test("最新の版を、決めた許可だけで隔離して表示する", async () => {
+  serve(() => Response.json(shared(1, 3)));
+  showApp("/w/s1", null);
+  await screen.findByText(/投稿者が作った内容です/);
+  expect(frame().getAttribute("src")).toBe("http://localhost:8787/v/3");
+  expect(frame().getAttribute("sandbox")).toBe(WORK_SANDBOX);
+  expect(WORK_SANDBOX.split(" ").sort()).toEqual([
+    "allow-forms",
+    "allow-modals",
+    "allow-popups",
+    "allow-popups-to-escape-sandbox",
+    "allow-scripts",
+  ]);
+  expect(frame().getAttribute("referrerpolicy")).toBe("no-referrer");
+  expect(frame().hasAttribute("allow")).toBe(false);
+  expect([...picker().options].map(({ text }) => text)).toEqual([
+    "v3（最新）",
+    "v1",
+  ]);
+  screen.getByRole("heading", { name: "リアクション" });
+  screen.getByRole("heading", { name: "コメント" });
+});
+
+test("前に選んだ版の読み込みが後から終わっても、表示は戻らない", async () => {
+  serve(() => Response.json(shared(1, 2)));
+  showApp("/w/s1", null);
+  await screen.findByTitle("星空");
+  pick(1);
+  await screen.findByText("過去の版（v1）を表示しています。");
+  const slow = frame();
+  expect(slow.getAttribute("src")).toBe("http://localhost:8787/v/1");
+  click("最新の版を見る");
+  fireEvent.load(slow);
+  expect(frame().getAttribute("src")).toBe("http://localhost:8787/v/2");
+  expect(picker().value).toBe("2");
+  screen.getByText("作品を読み込んでいます");
+  fireEvent.load(frame());
+  expect(screen.queryByText("作品を読み込んでいます")).toBeNull();
+});
+
+test("切り替えたときに版がなくなっていたら、最新へ案内する", async () => {
+  serve(
+    () => Response.json(shared(1, 2)),
+    () => Response.json(shared(2, 3)),
+  );
+  showApp("/w/s1", null);
+  await screen.findByTitle("星空");
+  pick(1);
+  await screen.findByText("この版（v1）は削除されました。");
+  expect(screen.queryByTitle("星空")).toBeNull();
+  click("最新の版を見る");
+  await waitFor(() =>
+    expect(frame().getAttribute("src")).toBe("http://localhost:8787/v/3"),
+  );
+});
+
+test("見ている間に閲覧できなくなったら、作品を外す", async () => {
+  serve(() => Response.json(shared(1, 2)), notFound);
+  showApp("/w/s1", null);
+  await screen.findByTitle("星空");
+  pick(1);
+  await screen.findByRole("heading", { name: "作品を表示できません" });
+  expect(document.querySelector("iframe")).toBeNull();
+});
+
+test("通信に失敗したら、再試行できる", async () => {
+  const fail = () => Promise.reject(new TypeError("raw"));
+  serve(fail, fail, () => Response.json(shared(1)));
+  showApp("/w/s1", null);
+  await screen.findByRole("alert", undefined, { timeout: 3000 });
+  click("再試行");
+  await screen.findByTitle("星空");
+});
