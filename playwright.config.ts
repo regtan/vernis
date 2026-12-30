@@ -22,6 +22,8 @@ const env = {
 export default defineConfig({
   testDir: "e2e",
   testMatch: "**/*.spec.ts",
+  // たまにしか起きない失敗を、後から調べられるようにする
+  use: { trace: "retain-on-failure" },
   webServer: [
     {
       command: "pnpm db:migrate && pnpm dev --mode smoke",
