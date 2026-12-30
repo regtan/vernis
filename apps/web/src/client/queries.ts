@@ -1,9 +1,11 @@
 import {
+  infiniteQueryOptions,
   MutationCache,
   QueryCache,
   QueryClient,
   queryOptions,
 } from "@tanstack/react-query";
+import { pageSchema } from "@vernis/shared";
 import type { z } from "zod";
 import { ApiFailure, ConnectionFailure, request } from "./api";
 
@@ -36,5 +38,24 @@ export function apiQuery<Schema extends z.ZodType>(
   return queryOptions({
     queryKey: ["api", path],
     queryFn: ({ signal }) => request(path, schema, { signal }),
+  });
+}
+
+/** cursorで続きを取得する一覧 */
+export function pageQuery<Item extends z.ZodType>(
+  path: `/api/${string}`,
+  item: Item,
+) {
+  const schema = pageSchema(item);
+  return infiniteQueryOptions({
+    queryKey: ["api", path, "pages"],
+    queryFn: ({ signal, pageParam }) =>
+      request(
+        pageParam ? `${path}?cursor=${encodeURIComponent(pageParam)}` : path,
+        schema,
+        { signal },
+      ),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page) => page.nextCursor,
   });
 }

@@ -27,6 +27,9 @@ export function Navigation() {
         <Link to="/works" className={item}>
           作品一覧
         </Link>
+        <Link to="/invitations" className={item}>
+          招待
+        </Link>
         <Link to="/settings" className={item}>
           設定
         </Link>

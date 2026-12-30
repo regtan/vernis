@@ -72,6 +72,14 @@ const protectedRoute = createRoute({
     </>
   ),
 });
+const invitationsRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: "/invitations",
+  component: lazyRouteComponent(
+    () => import("./routes/invitations"),
+    "Invitations",
+  ),
+});
 const settingsRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: "/settings",
@@ -89,7 +97,7 @@ const routeTree = rootRoute.addChildren([
   forgotPasswordRoute,
   resetPasswordRoute,
   guestRoute.addChildren([loginRoute, signupRoute]),
-  protectedRoute.addChildren([worksRoute, settingsRoute]),
+  protectedRoute.addChildren([worksRoute, invitationsRoute, settingsRoute]),
 ]);
 
 export function routerOptions<Tree extends AnyRoute>(
