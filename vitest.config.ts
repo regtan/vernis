@@ -72,6 +72,7 @@ export default defineConfig({
               ],
               bindings: {
                 SMOKE: "1",
+                BETTER_AUTH_SECRET: "test-only-value-that-is-not-a-secret",
                 TEST_MIGRATIONS: await readD1Migrations("apps/web/migrations"),
               },
             },

@@ -1,0 +1,249 @@
+import {
+  createExecutionContext,
+  waitOnExecutionContext,
+} from "cloudflare:test";
+import { env } from "cloudflare:workers";
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
+import { migrateDb, resetDb } from "../db/test-db";
+import { createApp } from "../routes/api";
+import { readMailLog } from "../services/mailer";
+import { createAuth } from "./config";
+import { requireAuth } from "./require-auth";
+import {
+  cookieOf,
+  createUser,
+  login,
+  nextIp,
+  origin,
+  PASSWORD,
+  send,
+} from "./test-auth";
+
+const tables = ["user", "account", "session", "verification", "rate_limit"];
+async function clearMails() {
+  const { objects } = await env.MAIL_LOG.list();
+  await Promise.all(objects.map(({ key }) => env.MAIL_LOG.delete(key)));
+}
+const mails = () => readMailLog(env.MAIL_LOG);
+
+const app = createApp();
+app.use("/api/v1/me", requireAuth);
+app.get("/api/v1/me", (c) =>
+  c.json({ id: (c.var as unknown as { userId: string }).userId }),
+);
+async function me(cookie: string) {
+  const context = createExecutionContext();
+  const response = await app.request(
+    "/api/v1/me",
+    { headers: { Cookie: cookie } },
+    env,
+    context,
+  );
+  await waitOnExecutionContext(context);
+  return response;
+}
+
+beforeAll(migrateDb);
+beforeEach(async () => {
+  await resetDb();
+  await clearMails();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+test("TC-17-01 パスワードはハッシュだけを保存する", async () => {
+  const user = await createUser("Alice");
+  const account = await env.DB.prepare(
+    "SELECT password FROM account WHERE user_id = ?",
+  )
+    .bind(user.id)
+    .first<{ password: string }>();
+  expect(account?.password).toMatch(/^[a-f0-9]{32}:[a-f0-9]{128}$/);
+  for (const table of tables) {
+    const { results } = await env.DB.prepare(`SELECT * FROM ${table}`).all();
+    expect(JSON.stringify(results)).not.toContain(PASSWORD);
+  }
+  expect(
+    await env.DB.prepare("SELECT username FROM user").first("username"),
+  ).toBe("alice");
+});
+
+test("TC-17-E02 ログインは10秒に3回まで、待てば再試行できる", async () => {
+  await createUser("alice");
+  vi.useFakeTimers({ toFake: ["Date"] });
+  const ip = nextIp();
+  const attempt = (password: string) =>
+    send("/api/auth/sign-in/username", { username: "alice", password }, { ip });
+  for (let i = 0; i < 3; i++)
+    expect((await attempt("wrong-password")).status).toBe(401);
+  const limited = await attempt(PASSWORD);
+  expect(limited.status).toBe(429);
+  const seconds = Number(limited.headers.get("Retry-After"));
+  expect(seconds).toBeGreaterThan(0);
+  expect(seconds).toBeLessThanOrEqual(10);
+  expect((await login("alice")).response.status).toBe(200);
+  vi.setSystemTime(Date.now() + 11_000);
+  expect((await attempt(PASSWORD)).status).toBe(200);
+});
+
+test("TC-17-E02 再設定の申請は1分に3回まで", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  const ip = nextIp();
+  const attempt = () =>
+    send(
+      "/api/auth/request-password-reset",
+      { email: "nobody@example.com" },
+      { ip },
+    );
+  for (let i = 0; i < 3; i++) expect((await attempt()).status).toBe(200);
+  const limited = await attempt();
+  expect(limited.status).toBe(429);
+  expect(Number(limited.headers.get("Retry-After"))).toBeGreaterThan(10);
+  vi.setSystemTime(Date.now() + 61_000);
+  expect((await attempt()).status).toBe(200);
+});
+
+test("無効にした経路と、使わない経路は404になる", async () => {
+  const body = {
+    username: "mallory",
+    email: "mallory@example.com",
+    password: PASSWORD,
+    name: "x",
+  };
+  for (const path of [
+    "/sign-up/email",
+    "/sign-in/email",
+    "/is-username-available",
+    "/update-user",
+    "/delete-user",
+    "/sign-up/email/",
+    "/%73ign-up/email",
+  ])
+    expect((await send(`/api/auth${path}`, body)).status).toBe(404);
+  expect((await send("/api/auth/reset-password/token")).status).toBe(404);
+  expect(
+    await env.DB.prepare("SELECT count(*) AS n FROM user").first("n"),
+  ).toBe(0);
+  const auth = createAuth(env, createExecutionContext());
+  expect(
+    (
+      await auth.handler(
+        new Request(`${origin}/api/auth/sign-up/email`, {
+          method: "POST",
+          headers: { Origin: origin, "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        }),
+      )
+    ).status,
+  ).toBe(404);
+});
+
+test("未確認でもログインでき、Cookieの属性と認証の終了が正しい", async () => {
+  const user = await createUser("alice");
+  expect(user.emailVerified).toBe(false);
+  const { response, cookie } = await login("ALICE");
+  expect(response.status).toBe(200);
+  const [header] = response.headers.getSetCookie();
+  for (const attribute of ["HttpOnly", "Secure", "SameSite=Lax", "Path=/"])
+    expect(header.toLowerCase()).toContain(attribute.toLowerCase());
+  expect(header.toLowerCase()).not.toContain("domain");
+  const authenticated = await me(cookie);
+  expect(await authenticated.json()).toEqual({ id: user.id });
+  expect((await me("")).status).toBe(401);
+  expect((await me(cookie.replace("=", "=x"))).status).toBe(401);
+  const out = await send("/api/auth/sign-out", {}, { cookie });
+  expect(out.status).toBe(200);
+  const denied = await me(cookie);
+  expect(denied.status).toBe(401);
+  expect(await denied.json()).toMatchObject({
+    error: { code: "UNAUTHENTICATED" },
+  });
+});
+
+test("再設定メールは確認済みの宛先だけに、1時間有効なリンクで届く", async () => {
+  const user = await createUser("alice");
+  expect((await mails()).map((mail) => mail.to)).toEqual(["alice@example.com"]);
+  await clearMails();
+  const request = () =>
+    send("/api/auth/request-password-reset", { email: "alice@example.com" });
+  expect((await request()).status).toBe(200);
+  expect(await mails()).toEqual([]);
+
+  await env.DB.prepare("UPDATE user SET email_verified = 1").run();
+  await env.DB.prepare("DELETE FROM verification").run();
+  const before = Date.now();
+  expect((await request()).status).toBe(200);
+  await vi.waitFor(async () => expect(await mails()).toHaveLength(1));
+  const [mail] = await mails();
+  expect(mail.to).toBe(user.email);
+  expect(mail.text).toContain(`${origin}/reset-password#token=`);
+  const expiresAt = await env.DB.prepare(
+    "SELECT expires_at FROM verification",
+  ).first<number>("expires_at");
+  expect(Math.abs((expiresAt ?? 0) - before - 3_600_000)).toBeLessThan(5_000);
+});
+
+test("再設定と変更でも、パスワードは文字数で判定する", async () => {
+  await createUser("alice");
+  const { cookie } = await login("alice");
+  const change = (newPassword: string) =>
+    send(
+      "/api/auth/change-password",
+      { currentPassword: PASSWORD, newPassword },
+      { cookie },
+    );
+  expect((await change("😀".repeat(7))).status).toBe(400);
+  expect((await change("😀".repeat(129))).status).toBe(400);
+  const longest = "😀".repeat(128);
+  expect((await change(longest)).status).toBe(200);
+  expect((await login("alice", longest)).response.status).toBe(200);
+});
+
+test("未確認の利用者も、新しい宛先のリンクで確認済みになる", async () => {
+  await createUser("alice");
+  await clearMails();
+  const { cookie } = await login("alice");
+  const requested = await send(
+    "/api/auth/change-email",
+    { newEmail: "new@example.com", callbackURL: "/settings" },
+    { cookie },
+  );
+  expect(requested.status).toBe(200);
+  await vi.waitFor(async () => expect(await mails()).toHaveLength(1));
+  const [mail] = await mails();
+  expect(mail.to).toBe("new@example.com");
+  expect(mail.subject).toContain("新しいメールアドレス");
+  const row = () =>
+    env.DB.prepare("SELECT email, email_verified FROM user").first();
+  expect(await row()).toEqual({
+    email: "alice@example.com",
+    email_verified: 0,
+  });
+  const link = mail.text.match(/^http.*$/m)?.[0] ?? "";
+  const opened = await send(link.slice(origin.length));
+  expect(opened.status).toBe(302);
+  expect(await row()).toEqual({ email: "new@example.com", email_verified: 1 });
+});
+
+test("認証の失敗のログに、入力値を含めない", async () => {
+  const spies = (["log", "info", "warn", "error", "debug"] as const).map(
+    (level) => vi.spyOn(console, level).mockImplementation(() => {}),
+  );
+  await createUser("alice");
+  await login("alice", "private-password");
+  await login("private-user");
+  await send("/api/auth/request-password-reset", {
+    email: "private-mail@example.com",
+  });
+  await send("/api/auth/reset-password", {
+    token: "private-token",
+    newPassword: "private-password",
+  });
+  const output = JSON.stringify(spies.flatMap((spy) => spy.mock.calls));
+  expect(output).toContain("AUTH_ERROR");
+  expect(output).not.toMatch(/private-|alice/);
+  expect(cookieOf((await login("private-user")).response)).toBe("");
+});

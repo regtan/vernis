@@ -19,6 +19,11 @@ export default defineConfig(({ command, mode }) => ({
         if (command === "serve") {
           config.worker.env = {
             ...config.worker.env,
+            // 手元の開発だけで使う値。公開環境ではsecretを登録する
+            BETTER_AUTH_SECRET: {
+              type: "text",
+              value: "local-development-only-not-a-secret",
+            },
             MAIL_LOG: { type: "r2", name: "local-mail-log" },
             ...(mode === "smoke" && { SMOKE: { type: "text", value: "1" } }),
           };

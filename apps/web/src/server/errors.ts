@@ -25,7 +25,7 @@ export class RateLimited extends Error {
 }
 export function failure(
   c: Context,
-  status: 400 | 403 | 404 | 409 | 429 | 500,
+  status: 400 | 401 | 403 | 404 | 409 | 429 | 500,
   code: ErrorCode,
   message: string,
   fields?: Record<string, string>,

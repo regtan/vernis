@@ -8,6 +8,7 @@ export default () => ({
   worker: {
     name: local.name,
     compatibilityDate: local.compatibility_date,
+    compatibilityFlags: local.compatibility_flags,
     entrypoint,
     assets: {
       runWorkerFirst: true,
@@ -19,6 +20,7 @@ export default () => ({
       APP_ORIGIN: { type: "text", value: local.vars.APP_ORIGIN },
       CONTENT_ORIGIN: { type: "text", value: local.vars.CONTENT_ORIGIN },
       MAIL_FROM: { type: "text", value: local.vars.MAIL_FROM },
+      BETTER_AUTH_SECRET: { type: "secret" },
       EMAIL: { type: "send-email" },
       [db.binding]: { type: "d1", name: db.database_name, id: db.database_id },
       [bucket.binding]: { type: "r2", name: bucket.bucket_name },

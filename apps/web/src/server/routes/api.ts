@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { authHandler } from "../auth/handler";
 import type { Env } from "../env";
 import { failure, handleError } from "../errors";
 import { headers } from "../headers";
@@ -20,6 +21,7 @@ export function createApp() {
     }
     await next();
   });
+  app.all("/api/auth/*", authHandler);
   app.notFound((c) => {
     if (c.req.path === "/api" || c.req.path.startsWith("/api/"))
       return failure(c, 404, "NOT_FOUND", "見つかりませんでした");

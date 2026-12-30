@@ -5,6 +5,7 @@ export interface Env {
   DB: D1Database;
   WORKS_BUCKET: R2Bucket;
   EMAIL?: SendEmail;
+  BETTER_AUTH_SECRET: string;
   MAIL_FROM: string;
   /** 検証環境で送ってよい宛先。カンマ区切り。本番では設定しない */
   MAIL_ALLOWLIST?: string;

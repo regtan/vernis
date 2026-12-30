@@ -2,6 +2,7 @@
   "name": "vernis-web",
   "main": "src/server/index.ts",
   "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat"],
   "vars": {
     "APP_ORIGIN": "http://localhost:5173",
     "CONTENT_ORIGIN": "http://localhost:8787",
