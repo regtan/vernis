@@ -4,8 +4,13 @@ import { env } from "cloudflare:workers";
 
 declare global {
   namespace Cloudflare {
+    interface GlobalProps {
+      mainModule: typeof import("../index");
+    }
     interface Env {
       DB: D1Database;
+      MAIL_FROM: string;
+      MAIL_LOG: R2Bucket;
       TEST_MIGRATIONS: D1Migration[];
     }
   }

@@ -1,15 +1,7 @@
 import { Hono } from "hono";
+import type { Env } from "../env";
 import { failure, handleError } from "../errors";
 import { headers } from "../headers";
-
-export interface Env {
-  APP_ORIGIN: string;
-  CONTENT_ORIGIN: string;
-  ASSETS: Fetcher;
-  DB: D1Database;
-  WORKS_BUCKET: R2Bucket;
-  SMOKE?: string;
-}
 
 export function createApp() {
   const app = new Hono<{ Bindings: Env }>();

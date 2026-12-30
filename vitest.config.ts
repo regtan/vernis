@@ -12,6 +12,7 @@ const workers = [
   "apps/content/src/bindings.test.ts",
   "apps/web/src/server/db/migrations.test.ts",
   "apps/web/src/server/pagination.test.ts",
+  "apps/web/src/server/**/*.integration.test.ts",
 ];
 const content = unstable_readConfig({ config: "apps/content/wrangler.jsonc" });
 const [bucket] = content.r2_buckets;
@@ -52,6 +53,7 @@ export default defineConfig({
               // pool-workers 0.23 同梱の workerd が扱える最新日。
               compatibilityDate,
               serviceBindings: { CONTENT: content.name },
+              r2Buckets: { MAIL_LOG: "local-mail-log" },
               workers: [
                 {
                   name: content.name,

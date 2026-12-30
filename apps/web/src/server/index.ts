@@ -1,6 +1,8 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 
-import { createApp, type Env } from "./routes/api";
+import type { Env } from "./env";
+import { createApp } from "./routes/api";
+import { readMailLog } from "./services/mailer";
 
 export class ContentResolver extends WorkerEntrypoint<Env> {
   async resolve(contentKey: string): Promise<{ objectKey: string } | null> {
@@ -31,5 +33,9 @@ const app = createApp().get("/__smoke/:id", async (c) => {
   }
   return new Response(`本体 ${id}`);
 });
+// 記録先はローカルとテストにだけあるため、公開環境では常に404になる
+app.get("/__dev/mails", async (c) =>
+  c.env.MAIL_LOG ? c.json(await readMailLog(c.env.MAIL_LOG)) : c.notFound(),
+);
 export type AppType = typeof app;
 export default app;

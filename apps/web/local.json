@@ -4,7 +4,8 @@
   "compatibility_date": "2026-12-17",
   "vars": {
     "APP_ORIGIN": "http://localhost:5173",
-    "CONTENT_ORIGIN": "http://localhost:8787"
+    "CONTENT_ORIGIN": "http://localhost:8787",
+    "MAIL_FROM": "noreply@example.com"
   },
   "d1_databases": [
     {
@@ -14,5 +15,10 @@
       "migrations_dir": "migrations"
     }
   ],
-  "r2_buckets": [{ "binding": "WORKS_BUCKET", "bucket_name": "vernis-works" }]
+  "r2_buckets": [
+    {
+      "binding": "WORKS_BUCKET",
+      "bucket_name": "vernis-works"
+    }
+  ]
 }

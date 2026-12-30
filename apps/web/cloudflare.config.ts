@@ -18,6 +18,8 @@ export default () => ({
       ASSETS: { type: "assets" },
       APP_ORIGIN: { type: "text", value: local.vars.APP_ORIGIN },
       CONTENT_ORIGIN: { type: "text", value: local.vars.CONTENT_ORIGIN },
+      MAIL_FROM: { type: "text", value: local.vars.MAIL_FROM },
+      EMAIL: { type: "send-email" },
       [db.binding]: { type: "d1", name: db.database_name, id: db.database_id },
       [bucket.binding]: { type: "r2", name: bucket.bucket_name },
     },

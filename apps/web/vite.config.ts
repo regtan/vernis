@@ -16,10 +16,11 @@ export default defineConfig(({ command, mode }) => ({
         path: process.env.VERNIS_STATE ?? "../../.wrangler/state",
       },
       config(config) {
-        if (command === "serve" && mode === "smoke") {
+        if (command === "serve") {
           config.worker.env = {
             ...config.worker.env,
-            SMOKE: { type: "text", value: "1" },
+            MAIL_LOG: { type: "r2", name: "local-mail-log" },
+            ...(mode === "smoke" && { SMOKE: { type: "text", value: "1" } }),
           };
         }
         return config;
