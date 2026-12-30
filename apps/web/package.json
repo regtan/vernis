@@ -9,6 +9,8 @@
   },
   "dependencies": {
     "@hono/zod-validator": "~0.9.3",
+    "@tanstack/react-query": "~5.109.0",
+    "@tanstack/react-router": "~1.172.1",
     "@vernis/shared": "workspace:*",
     "drizzle-orm": "0.45.4",
     "hono": "~5.0.6",
@@ -19,9 +21,14 @@
   "devDependencies": {
     "@cloudflare/vite-plugin": "~2.2.0",
     "@cloudflare/workers-types": "5.20261225.1",
+    "@tailwindcss/vite": "~4.3.5",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "~16.3.3",
     "@types/react": "19",
     "@types/react-dom": "19",
     "drizzle-kit": "0.31.11",
+    "jsdom": "~31.3.0",
+    "tailwindcss": "~4.3.5",
     "vite": "~8.4.0"
   }
 }

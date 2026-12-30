@@ -18,6 +18,7 @@
     "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@axe-core/playwright": "~4.14.1",
     "@biomejs/biome": "~2.6.0",
     "@cloudflare/vitest-pool-workers": "~0.23.0",
     "@playwright/test": "~1.66.1",

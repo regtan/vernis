@@ -1,4 +1,5 @@
 import { cloudflare } from "@cloudflare/vite-plugin";
+import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
 import local from "./local.json" with { type: "json" };
 
@@ -8,6 +9,7 @@ export default defineConfig(({ command, mode }) => ({
     strictPort: true,
   },
   plugins: [
+    tailwindcss(),
     cloudflare({
       remoteBindings: false,
       persistState: {

@@ -1,0 +1,31 @@
+@import "tailwindcss" source(".");
+
+@theme {
+  --font-sans:
+    "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --color-ink: #1d1a1f;
+  --color-muted: #5f5963;
+  --color-line: #ddd8df;
+  /* 入力欄の境界は、背景との明度差3:1以上が要る */
+  --color-field: #837b88;
+  --color-surface: #f5f3f6;
+  --color-lacquer: #8f1d3f;
+  --color-lacquer-deep: #6f1530;
+  --color-danger: #b3261e;
+}
+
+@layer base {
+  body {
+    @apply bg-white font-sans text-ink antialiased;
+    line-break: strict;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-lacquer);
+    outline-offset: 2px;
+  }
+
+  main:focus {
+    outline: none;
+  }
+}
