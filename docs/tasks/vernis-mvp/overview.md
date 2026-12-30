@@ -79,7 +79,7 @@
 | [x] | [TASK-0001: Workers上のBetter Authの技術検証](TASK-0001.md) | DIRECT | 4h | 🟡 | なし |
 | [x] | [TASK-0002: モノレポと開発環境の構築](TASK-0002.md) | DIRECT | 4h | 🟡 | 0001 |
 | [x] | [TASK-0003: 2つのWorkerのローカル連携とテスト基盤](TASK-0003.md) | DIRECT | 4h | 🟡 | 0002 |
-| [ ] | [TASK-0004: CIの構築](TASK-0004.md) | DIRECT | 2h | 🟡 | 0003 |
+| [x] | [TASK-0004: CIの構築](TASK-0004.md) | DIRECT | 2h | 🟡 | 0003 |
 | [ ] | [TASK-0005: 共有の型・上限値・入力検証](TASK-0005.md) | TDD | 3h | 🟡 | 0002 |
 | [ ] | [TASK-0006: DrizzleスキーマとD1マイグレーション](TASK-0006.md) | TDD | 4h | 🟡 | 0001、0003 |
 | [ ] | [TASK-0007: APIの共通基盤](TASK-0007.md) | TDD | 4h | 🟡 | 0003、0005 |
