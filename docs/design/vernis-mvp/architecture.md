@@ -113,8 +113,13 @@ flowchart LR
 
 ## 本体のセキュリティ 🟡
 
+- 本体の全応答に `X-Content-Type-Options: nosniff` を付ける。認証を含むAPIの全応答に `Cache-Control: private, no-store` を付け、画面ファイルのキャッシュ設定は維持する
+- 認証を含むAPIの本文はHonoの `bodyLimit` で64KB（65,536バイト）までとする。作品投稿と版追加のPOSTだけは項目ごとに制限し、`file`・`title` の重複はヘッダーを読んだ時点で拒否する
+- IP単位の回数制限はBetter Authと同じ `normalizeIP` でIPv6を先頭64ビットにまとめ、IPv4射影アドレスはIPv4として扱う
+- パスワード変更時はサーバーで `revokeOtherSessions` を常に有効にする。Better Authが旧セッションを削除してからパスワードを更新する間の発行分も、更新後に今回の新セッションだけを残して削除する。再設定時は更新後に全セッションを再度削除する
+- パスワード変更・再設定の成功時は対象利用者の未使用の再設定リンクをすべて失効させる。現在のパスワードの誤りなどで変更を拒否した場合はセッションとリンクを維持する
 - コメント、名前、タイトルはReactの通常の描画で表示し、HTMLとして挿入しない
-- CSPで読み込み元を本体に限定し、`frame-src` には作品ドメインだけを許可する。本体は `frame-ancestors 'none'` とする
+- CSPで読み込み元を本体に限定し、`frame-src` には作品ドメインだけを許可する。本体は `frame-ancestors 'none'; base-uri 'none'; form-action 'self'` とする
 - `Referrer-Policy: same-origin` とし、共有URLを外部サイトに渡さない
 - 作品ページとそのAPIに `X-Robots-Tag: noindex, nofollow` を付ける
 - 所有者の確認は、すべての変更用SQLの条件にも含める

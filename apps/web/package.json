@@ -8,6 +8,7 @@
     "dev": "vite"
   },
   "dependencies": {
+    "@better-auth/core": "1.7.32",
     "@hono/zod-validator": "~0.9.3",
     "@tanstack/react-query": "~5.109.0",
     "@tanstack/react-router": "~1.172.1",

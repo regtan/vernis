@@ -1,4 +1,4 @@
-import { env } from "cloudflare:workers";
+import { env, exports } from "cloudflare:workers";
 import { type Comment, commentSchema, type Page } from "@vernis/shared";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { cookieOf, createUser, login, nextIp, send } from "../auth/test-auth";
@@ -224,4 +224,21 @@ test("コメントの投稿と削除を、同じIPアドレスの回数制限で
   }
   expect(await count("comment")).toBe(1);
   expect((await send(comments, undefined, { ip })).status).toBe(200);
+});
+
+test("Unicodeエスケープした1000文字のコメントを受け付ける", async () => {
+  const response = await exports.default.fetch(env.APP_ORIGIN + comments, {
+    method: "POST",
+    headers: {
+      Origin: env.APP_ORIGIN,
+      Cookie: alice,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ body: "あ".repeat(1000), versionNo: 1 }).replaceAll(
+      "あ",
+      "\\u3042",
+    ),
+  });
+  expect(response.status).toBe(201);
+  expect((await response.json<Comment>()).body).toBe("あ".repeat(1000));
 });

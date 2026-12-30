@@ -38,8 +38,6 @@ export const sharedRoutes = new Hono<{ Bindings: Env }>()
   .use(async (c, next) => {
     if (c.req.method !== "GET") await limitByIp(c, c.env.FEEDBACK_LIMITER);
     await next();
-    // 削除と非公開をすぐに反映する。応答は閲覧者によっても変わる
-    c.header("Cache-Control", "private, no-store");
   })
   .get("/:shareId", async (c) => {
     const viewer = await currentUser(c);

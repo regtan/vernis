@@ -30,6 +30,10 @@ export function createAuth(
   if (!env.BETTER_AUTH_SECRET)
     throw new Error("BETTER_AUTH_SECRETが設定されていません");
   const emailChanges = new WeakSet<object>();
+  const resetLinks = (userId: string) =>
+    env.DB.prepare(
+      "DELETE FROM verification WHERE value = ? AND identifier LIKE 'reset-password:%'",
+    ).bind(userId);
   return betterAuth({
     baseURL: env.APP_ORIGIN,
     secret: env.BETTER_AUTH_SECRET,
@@ -58,9 +62,10 @@ export function createAuth(
       revokeSessionsOnPasswordReset: true,
       // 標準の削除からパスワード更新までに作られたセッションも失効させる
       onPasswordReset: async ({ user }) => {
-        await env.DB.prepare("DELETE FROM session WHERE user_id = ?")
-          .bind(user.id)
-          .run();
+        await env.DB.batch([
+          env.DB.prepare("DELETE FROM session WHERE user_id = ?").bind(user.id),
+          resetLinks(user.id),
+        ]);
       },
       resetPasswordTokenExpiresIn: RESET_TOKEN_SECONDS,
       minPasswordLength: 8,
@@ -118,11 +123,7 @@ export function createAuth(
           },
           after: async (user, ctx) => {
             if (!ctx || !emailChanges.has(ctx)) return;
-            await env.DB.prepare(
-              "DELETE FROM verification WHERE value = ? AND identifier LIKE 'reset-password:%'",
-            )
-              .bind(user.id)
-              .run();
+            await resetLinks(user.id).run();
           },
         },
       },
@@ -147,9 +148,21 @@ export function createAuth(
           throw new APIError("BAD_REQUEST", {
             code: "INVALID_PASSWORD_LENGTH",
           });
+        if (ctx.path === "/change-password")
+          ctx.body.revokeOtherSessions = true;
       }),
       after: createAuthMiddleware(async (ctx) => {
         const session = ctx.context.newSession?.session;
+        if (ctx.path === "/change-password" && session) {
+          // 標準の削除からパスワード更新までに発行された分も取り消す
+          await env.DB.batch([
+            env.DB.prepare(
+              "DELETE FROM session WHERE user_id = ? AND id <> ?",
+            ).bind(session.userId, session.id),
+            resetLinks(session.userId),
+          ]);
+          return;
+        }
         if (ctx.path !== "/sign-in/username" || !session) return;
         const account = await ctx.context.internalAdapter.findCredentialAccount(
           session.userId,

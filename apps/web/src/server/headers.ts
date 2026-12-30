@@ -5,9 +5,12 @@ export const headers: MiddlewareHandler<{ Bindings: Env }> = async (
   next,
 ) => {
   await next();
+  c.header("X-Content-Type-Options", "nosniff");
+  if (c.req.path === "/api" || c.req.path.startsWith("/api/"))
+    c.header("Cache-Control", "private, no-store");
   c.header(
     "Content-Security-Policy",
-    `default-src 'self'; frame-src ${c.env.CONTENT_ORIGIN}; frame-ancestors 'none'`,
+    `default-src 'self'; frame-src ${c.env.CONTENT_ORIGIN}; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`,
   );
   c.header("Referrer-Policy", "same-origin");
   if (

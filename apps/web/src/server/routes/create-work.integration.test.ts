@@ -230,3 +230,18 @@ test("登録の応答だけが失われたら、HTMLを消さず成功として�
   ).resolves.toBe(true);
   expect(await storedKeys()).toEqual(await contentKeys());
 });
+
+test.each(["file", "title"])(
+  "%s の重複は2件目の本文を待たずに拒否する",
+  async (name) => {
+    const response = await stream(
+      [
+        head(name, "a.html").subarray(2),
+        encoder.encode("a"),
+        head(name, "b.html"),
+      ],
+      { hang: true },
+    );
+    expect(response.status).toBe(400);
+  },
+);

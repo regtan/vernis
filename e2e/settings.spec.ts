@@ -53,11 +53,16 @@ test("TC-01-02 TC-03-03 TC-04-02 TC-04-03 未確認から確認、アドレス�
 
 test("TC-04-01 TC-04-E01 現在のパスワードが正しいときだけ変更できる", async ({
   page,
+  newContext,
 }) => {
   const account = newAccount();
   await signup(page, account);
   await expect(heading(page, "作品一覧")).toBeVisible();
   await page.goto("/settings");
+  const other = await (await newContext()).newPage();
+  await other.goto("/login");
+  await login(other, account);
+  await expect(heading(other, "作品一覧")).toBeVisible();
   const change = async (current: string) => {
     await page.getByLabel("現在のパスワード").fill(current);
     await page.getByLabel("新しいパスワード").fill("another-password");
@@ -65,11 +70,17 @@ test("TC-04-01 TC-04-E01 現在のパスワードが正しいときだけ変更�
   };
   await change("wrong-password");
   await expect(page.getByText("現在のパスワードが違います。")).toBeVisible();
+  await other.goto("/settings");
+  await expect(heading(other, "設定")).toBeVisible();
   await change(PASSWORD);
   await expect(page.getByRole("status")).toHaveText(
-    "パスワードを変更しました。",
+    "パスワードを変更しました。ほかの端末からログアウトしました。",
   );
   await expect(page.getByLabel("現在のパスワード")).toHaveValue("");
+  await other.reload();
+  await expect(heading(other, "ログイン")).toBeVisible();
+  await page.reload();
+  await expect(heading(page, "設定")).toBeVisible();
   await page.getByRole("button", { name: "ログアウト" }).click();
   await expect(heading(page, "ログイン")).toBeVisible();
   await login(page, account);

@@ -152,7 +152,11 @@ function PasswordSection() {
       <h2 id="password" className="text-xl font-bold">
         パスワード
       </h2>
-      {changed && <Success>パスワードを変更しました。</Success>}
+      {changed && (
+        <Success>
+          パスワードを変更しました。ほかの端末からログアウトしました。
+        </Success>
+      )}
       <Form
         schema={passwordForm}
         submit={(body) => {

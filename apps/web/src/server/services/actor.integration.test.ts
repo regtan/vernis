@@ -112,3 +112,31 @@ test("回数制限は1分60回に設定されている", async () => {
   expect(response.status).toBe(429);
   expect(response.headers.get("Retry-After")).toBe("60");
 });
+
+test("IPv6は/64、IPv4射影アドレスはIPv4で集計する", async () => {
+  const keys: string[] = [];
+  const limited = new Hono().get("/", async (c) => {
+    await limitByIp(c, {
+      limit: async ({ key }) => {
+        keys.push(key);
+        return { success: true };
+      },
+    });
+    return c.body(null);
+  });
+  for (const ip of [
+    "2001:DB8:0:1::1",
+    "2001:0db8:0:1:2:3:4:5",
+    "2001:db8:0:2::1",
+    "::FFFF:192.0.2.1",
+    "::ffff:c000:201",
+    "192.0.2.1",
+  ])
+    expect(
+      (await limited.request("/", { headers: { "CF-Connecting-IP": ip } }))
+        .status,
+    ).toBe(200);
+  expect(keys[0]).toBe(keys[1]);
+  expect(keys[0]).not.toBe(keys[2]);
+  expect(keys.slice(3)).toEqual(Array(3).fill("192.0.2.1"));
+});

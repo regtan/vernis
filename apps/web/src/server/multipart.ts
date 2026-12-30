@@ -117,6 +117,11 @@ export async function readMultipart(
       if (data[0] === 0x2d && data[1] === 0x2d) return parts;
       if (parts.length >= PART_LIMIT) throw malformed();
       const header = await readHeader();
+      if (
+        (header.name === "file" || header.name === "title") &&
+        parts.some((part) => part.name === header.name)
+      )
+        throw malformed();
       const chunks: Uint8Array[] = [];
       let size = 0;
       await readUntilDelimiter((chunk) => {

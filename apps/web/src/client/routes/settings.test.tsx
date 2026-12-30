@@ -57,7 +57,11 @@ test("現在のパスワードの誤りを、該当する欄に示す", async ()
   const current = screen.getByLabelText("現在のパスワード");
   await waitFor(() => expect(document.activeElement).toBe(current));
   screen.getByText("現在のパスワードが違います。");
-  expect(screen.queryByText("パスワードを変更しました。")).toBeNull();
+  expect(
+    screen.queryByText(
+      "パスワードを変更しました。ほかの端末からログアウトしました。",
+    ),
+  ).toBeNull();
 });
 
 test("確認リンクの失敗では、確認済みと表示せず再送を案内する", async () => {

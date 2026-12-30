@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { authHandler } from "../auth/handler";
 import type { Env } from "../env";
 import { failure, handleError } from "../errors";
@@ -24,6 +25,19 @@ export function createApp() {
         );
     }
     await next();
+  });
+  const limit = bodyLimit({
+    maxSize: 64 * 1024,
+    onError: (c) =>
+      failure(c, 413, "VALIDATION_ERROR", "本文は64KB以下にしてください"),
+  });
+  app.use("/api/*", (c, next) => {
+    if (
+      c.req.method === "POST" &&
+      /^\/api\/v1\/works(?:\/[^/]+\/versions)?$/.test(c.req.path)
+    )
+      return next();
+    return limit(c, next);
   });
   app.all("/api/auth/*", authHandler);
   app.route("/api/v1/signup", signupRoutes);
