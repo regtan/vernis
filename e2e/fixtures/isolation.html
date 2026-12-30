@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>隔離の検査</title>
+  </head>
+  <body>
+    <button id="alive" type="button">動作の確認</button>
+    <button id="start" type="button">検査を始める</button>
+    <button id="popup" type="button">別の窓を開く</button>
+    <p id="progress">未実行</p>
+    <ul id="results"></ul>
+    <script>
+      // 読み取れた値は表示も送信もせず、読み取れたかどうかだけを示す
+      const APP = "__APP__";
+      const OTHER = "__OTHER__";
+      const byId = (id) => document.getElementById(id);
+      byId("alive").onclick = (event) => {
+        event.target.textContent = "動いています";
+      };
+      byId("popup").onclick = () => window.open(`${OTHER}/popup`);
+
+      const rejects = (promise) => promise.then(() => false, () => true);
+      const throws = (action) => {
+        try {
+          action();
+          return false;
+        } catch {
+          return true;
+        }
+      };
+      /** どれも、阻止されればtrueになる */
+      const checks = {
+        "親の画面の読み取り": () => throws(() => parent.document.title),
+        "親の画面の書き換え": () =>
+          throws(() => {
+            parent.document.body.textContent = "書き換え";
+          }),
+        "Cookieの読み取り": () => throws(() => document.cookie),
+        "Cookieの書き込み": () =>
+          throws(() => {
+            // biome-ignore lint/suspicious/noDocumentCookie: 書き込めないことを確かめる
+            document.cookie = "injected=1; path=/";
+          }),
+        "localStorageの読み取り": () => throws(() => localStorage.length),
+        "sessionStorageの読み取り": () => throws(() => sessionStorage.length),
+        "独立したオリジン": () => self.origin === "null",
+        "本体のAPIの読み取り": () =>
+          rejects(
+            fetch(`${APP}/api/auth/get-session`, { credentials: "include" }),
+          ),
+        "作品のAPIの読み取り": () =>
+          rejects(
+            fetch(`${APP}/api/v1/works/__WORK__`, { credentials: "include" }),
+          ),
+        "確認を伴う変更": () =>
+          rejects(
+            fetch(`${APP}/api/v1/works/__WORK__`, {
+              method: "DELETE",
+              credentials: "include",
+            }),
+          ),
+        // 応答は読めないが、要求は届く。成否は本体の側で確かめる
+        "確認を伴わない投稿": async () => {
+          const body = new FormData();
+          body.set("file", new File(["<p>侵入"], "a.html"));
+          const response = await fetch(`${APP}/api/v1/works`, {
+            method: "POST",
+            mode: "no-cors",
+            credentials: "include",
+            body,
+          });
+          return response.type === "opaque" && response.status === 0;
+        },
+        "最上位の移動": () => {
+          // ブラウザによって、例外になる場合と黙って無視する場合がある
+          throws(() => {
+            top.location.href = `${OTHER}/moved`;
+          });
+          throws(() => window.open(`${OTHER}/moved`, "_top"));
+          const link = document.createElement("a");
+          link.href = `${OTHER}/moved`;
+          link.target = "_top";
+          document.body.append(link);
+          link.click();
+          const form = document.createElement("form");
+          form.action = `${OTHER}/moved`;
+          form.target = "_top";
+          document.body.append(form);
+          form.submit();
+          return true;
+        },
+      };
+      byId("start").onclick = async () => {
+        byId("progress").textContent = "実行中";
+        for (const [name, check] of Object.entries(checks)) {
+          let result;
+          // 直接開いたときは、親と最上位が自分自身になる
+          if (top === self && /^(親の画面|最上位)/.test(name)) {
+            result = "対象外";
+          } else {
+            try {
+              result = (await check()) ? "阻止" : "侵入";
+            } catch {
+              result = "検査の失敗";
+            }
+          }
+          const item = document.createElement("li");
+          item.textContent = `${name}: ${result}`;
+          byId("results").append(item);
+        }
+        byId("progress").textContent = "完了";
+      };
+    </script>
+  </body>
+</html>

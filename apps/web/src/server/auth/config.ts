@@ -10,7 +10,9 @@ import { createMailer, deliverLater } from "../services/mailer";
 
 export const RESET_TOKEN_SECONDS = 3600;
 const VERIFICATION_TOKEN_SECONDS = 3600;
-const mailRule = { window: 60, max: 3 };
+/** 回数制限の記録を消してよいかの判断にも使う */
+export const LONGEST_RATE_LIMIT_SECONDS = 60;
+const mailRule = { window: LONGEST_RATE_LIMIT_SECONDS, max: 3 };
 
 export const isValidUsername = (value: string) => USERNAME_PATTERN.test(value);
 
@@ -32,6 +34,8 @@ export function createAuth(
     secret: env.BETTER_AUTH_SECRET,
     // 既定のログはメールアドレスを含む。失敗はhandler.tsで経路と状態だけを残す
     logger: { disabled: true },
+    // 任せると、障害時にSQLと値がログに残る。例外はhandleErrorで処理する
+    onAPIError: { throw: true },
     // D1は対話型トランザクションに対応しない
     database: drizzleAdapter(createDb(env.DB), {
       provider: "sqlite",

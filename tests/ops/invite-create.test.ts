@@ -54,12 +54,25 @@ test("接続先を1つに決められない指定は受け付けない", () => {
     [],
     ["--local", "--remote"],
     ["--remote"],
+    ["--remote", "--database", "x"],
+    ["--remote", "--database", "x", "--origin", "example.com"],
+    ["--local", "--origin", "https://example.com"],
     ["--local", "--database", "x"],
     ["--unknown"],
   ])
     expect(() => parseTarget(args)).toThrow();
-  const { target } = parseTarget(["--remote", "--database", "sample"]);
-  expect(target).toMatchObject({ remote: true, database: "sample" });
+  const { target } = parseTarget([
+    "--remote",
+    "--database",
+    "sample",
+    "--origin",
+    "https://example.com/",
+  ]);
+  expect(target).toMatchObject({
+    remote: true,
+    database: "sample",
+    origin: "https://example.com",
+  });
   expect(wranglerArgs(true, "sample", "SELECT 1")).not.toContain("--local");
   expect(wranglerArgs(false, "vernis", "SELECT 1")).not.toContain("--remote");
 });
@@ -68,7 +81,12 @@ test("リモートの確認を断ると書き込まず、コードも表示し�
   const execute = vi.fn((sql: string) => [
     { id: sql.match(/VALUES \('([^']+)'/)?.[1] },
   ]);
-  const target: Target = { remote: true, database: "sample", execute };
+  const target: Target = {
+    remote: true,
+    database: "sample",
+    origin: "https://example.com",
+    execute,
+  };
   const print = vi.fn();
   expect(
     await createInvite(target, { confirm: async () => false, print }),
@@ -87,6 +105,7 @@ test("登録に失敗したらコードを表示しない", async () => {
   const target: Target = {
     remote: false,
     database: "vernis",
+    origin: "http://localhost:5173",
     execute: () => [],
   };
   await expect(

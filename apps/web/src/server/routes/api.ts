@@ -12,7 +12,7 @@ export function createApp() {
   const app = new Hono<{ Bindings: Env }>();
   app.use(headers);
   app.onError(handleError);
-  app.use("/api/v1/*", async (c, next) => {
+  app.use("/api/*", async (c, next) => {
     if (["POST", "PATCH", "PUT", "DELETE"].includes(c.req.method)) {
       const origin = c.req.header("Origin");
       if (!origin || origin === "null" || origin !== c.env.APP_ORIGIN)

@@ -58,13 +58,20 @@ async function fetchApi(path: `/api/${string}`, options: RequestOptions) {
 async function send(path: `/api/${string}`, options: RequestOptions) {
   const response = await fetchApi(path, options);
   if (response.ok) return response;
-  const parsed = apiErrorSchema.safeParse(
-    await readJson(response, options.signal),
+  throw (
+    toApiFailure(response, await readJson(response, options.signal)) ??
+    new ConnectionFailure()
   );
-  if (!parsed.success) throw new ConnectionFailure();
+}
+
+const retryAfter = (response: Response) =>
+  Number(response.headers.get("Retry-After")) || undefined;
+
+function toApiFailure(response: Response, body: unknown) {
+  const parsed = apiErrorSchema.safeParse(body);
+  if (!parsed.success) return null;
   const { code, fields } = parsed.data.error;
-  const retryAfter = Number(response.headers.get("Retry-After")) || undefined;
-  throw new ApiFailure(response.status, code, fields, retryAfter);
+  return new ApiFailure(response.status, code, fields, retryAfter(response));
 }
 
 async function readJson(response: Response, signal?: AbortSignal) {
@@ -100,8 +107,13 @@ export async function requestVoid(
 export async function authPost(path: `/${string}`, body: unknown = {}) {
   const response = await fetchApi(`/api/auth${path}`, { method: "POST", body });
   if (response.ok) return;
-  if (response.status === 429) throw new ApiFailure(429, "RATE_LIMITED");
-  const { code } = (await readJson(response)) as { code?: unknown };
+  if (response.status === 429)
+    throw new ApiFailure(429, "RATE_LIMITED", undefined, retryAfter(response));
+  const result = await readJson(response);
+  // 送信元の不一致とサーバーの障害は、独自APIと同じ形で返る
+  const failure = toApiFailure(response, result);
+  if (failure) throw failure;
+  const { code } = result as { code?: unknown };
   if (response.status >= 500 || typeof code !== "string")
     throw new ConnectionFailure();
   throw new AuthFailure(response.status, code);

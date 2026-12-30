@@ -1,3 +1,5 @@
+import { Link } from "@tanstack/react-router";
+import { linkClass } from "../components/Page";
 import { usePageTitle } from "../title";
 
 const steps = [
@@ -54,6 +56,24 @@ export function Home() {
         <p className="leading-relaxed">
           作品を投稿するには、投稿者から受け取った招待コードでアカウントを登録します。閲覧、コメント、リアクションに登録は要りません。
         </p>
+        <ul className="flex flex-wrap gap-x-6">
+          <li>
+            <Link
+              to="/signup"
+              className={`${linkClass} inline-flex min-h-11 items-center`}
+            >
+              招待コードで登録する
+            </Link>
+          </li>
+          <li>
+            <Link
+              to="/invitations"
+              className={`${linkClass} inline-flex min-h-11 items-center`}
+            >
+              招待コードを発行する（投稿者向け）
+            </Link>
+          </li>
+        </ul>
       </section>
     </div>
   );

@@ -24,6 +24,8 @@ export default () => ({
       runWorkerFirst: true,
       notFoundHandling: "single-page-application",
     },
+    // 日本時間の4時台。利用の少ない時間に不要なデータを消す
+    triggers: [{ type: "scheduled" as const, schedule: "17 19 * * *" }],
     exports: { ContentResolver: { type: "worker" } },
     env: {
       ASSETS: { type: "assets" },
