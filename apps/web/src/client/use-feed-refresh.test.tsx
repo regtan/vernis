@@ -60,6 +60,27 @@ test("隠れている間は取得せず、戻ると両方を更新する", async
   expect(reads()).toEqual([4, 4]);
 });
 
+test("自動の更新を止められ、再開するとすぐに反映する", async () => {
+  const server = serveWork([comment("1")]);
+  showApp("/w/s1", null);
+  await screen.findByText("本文1");
+  const toggle = screen.getByRole("checkbox", {
+    name: "他の人の反応を自動で表示する",
+  });
+  await act(async () => toggle.click());
+  server.comments = [comment("1"), comment("2")];
+  await cycle();
+  await setVisibility("hidden");
+  await setVisibility("visible");
+  await cycle();
+  expect(server.count("GET /comments")).toBe(1);
+  expect(ids()).toEqual(["1"]);
+  await act(async () => toggle.click());
+  await screen.findByText("本文2");
+  await cycle();
+  expect(server.count("GET /comments")).toBe(3);
+});
+
 test("取得中に先頭が消え末尾が増えても、次の周期までにそろう", async () => {
   const server = serveWork(
     Array.from({ length: 51 }, (_, i) => comment(`${i}`)),

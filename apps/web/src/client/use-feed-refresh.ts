@@ -1,13 +1,20 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { LIMITS } from "@vernis/shared";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { cancelFeed, commentsQuery, refreshFeed } from "./feedback";
 import { refreshShared } from "./shared";
 
-/** 表示している間だけ、コメントとリアクションを定期的に取り直す */
-export function useFeedRefresh(shareId: string) {
+/** 表示している間だけ、コメントとリアクションを定期的に取り直す。利用者は止められる */
+export function useFeedRefresh(shareId: string, enabled: boolean) {
   const client = useQueryClient();
+  const paused = useRef(false);
   useEffect(() => {
+    if (!enabled) {
+      paused.current = true;
+      if (client.getQueryData(commentsQuery(shareId).queryKey))
+        cancelFeed(client, shareId);
+      return;
+    }
     let timer: ReturnType<typeof setInterval> | undefined;
     let refreshing = false;
     const refresh = async () => {
@@ -34,11 +41,16 @@ export function useFeedRefresh(shareId: string) {
       void refreshShared(client, shareId);
       start();
     };
-    if (document.visibilityState !== "hidden") start();
+    if (document.visibilityState !== "hidden") {
+      // 止めている間の変更を、再開したらすぐに反映する
+      if (paused.current) void refresh();
+      start();
+    }
+    paused.current = false;
     document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [client, shareId]);
+  }, [client, shareId, enabled]);
 }

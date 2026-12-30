@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { sessionQuery, useLogout } from "../auth/session";
 
 const item =
-  "inline-flex min-h-11 items-center font-semibold hover:text-lacquer aria-[current=page]:text-lacquer";
+  "inline-flex min-h-11 items-center font-semibold hover:text-lacquer aria-[current=page]:text-lacquer aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8";
 
 export function Navigation() {
   const { data: session } = useQuery(sessionQuery);

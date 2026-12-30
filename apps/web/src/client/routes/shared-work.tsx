@@ -33,7 +33,8 @@ export function SharedWork() {
 
 function Viewer({ shareId, work }: { shareId: string; work: Work }) {
   usePageTitle(work.title);
-  useFeedRefresh(shareId);
+  const [autoRefresh, setAutoRefresh] = useState(true);
+  useFeedRefresh(shareId, autoRefresh);
   const client = useQueryClient();
   // 見ている間に版が増えても、表示は切り替えない
   const [versionNo, setVersionNo] = useState(work.latestVersionNo);
@@ -57,6 +58,15 @@ function Viewer({ shareId, work }: { shareId: string; work: Work }) {
         aside={
           <div className="space-y-8">
             <Reactions shareId={shareId} />
+            <label className="flex min-h-11 items-center gap-3">
+              <input
+                type="checkbox"
+                className="size-5 shrink-0 accent-lacquer"
+                checked={autoRefresh}
+                onChange={(event) => setAutoRefresh(event.target.checked)}
+              />
+              他の人の反応を自動で表示する
+            </label>
             <Comments
               shareId={shareId}
               versionNo={versionNo}
