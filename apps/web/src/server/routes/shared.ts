@@ -1,8 +1,10 @@
 import {
   createCommentRequestSchema,
   guestCommentRequestSchema,
+  reactionKeySchema,
 } from "@vernis/shared";
 import { type Context, Hono } from "hono";
+import { z } from "zod";
 import { currentUser } from "../auth/require-auth";
 import { createDb } from "../db/client";
 import type { Env } from "../env";
@@ -14,12 +16,22 @@ import {
   deleteComment,
   listComments,
 } from "../services/comments";
+import {
+  addReaction,
+  getReactions,
+  removeReaction,
+} from "../services/reactions";
 import { getSharedWork } from "../services/shared-works";
 import { validate } from "../validate";
 
 /** 削除、非公開、不明を区別せずに返す */
 const notFound = (c: Context, message = "作品が見つかりません") =>
   failure(c, 404, "NOT_FOUND", message);
+
+const reactionParams = z.object({
+  shareId: z.string(),
+  key: reactionKeySchema,
+});
 
 /** ログインしていない閲覧者も使う */
 export const sharedRoutes = new Hono<{ Bindings: Env }>()
@@ -74,4 +86,32 @@ export const sharedRoutes = new Hono<{ Bindings: Env }>()
     return actor && (await deleteComment(c.env.DB, shareId, commentId, actor))
       ? c.body(null, 204)
       : notFound(c, "コメントが見つかりません");
-  });
+  })
+  .get("/:shareId/reactions", async (c) => {
+    const reactions = await getReactions(
+      c.env.DB,
+      c.req.param("shareId"),
+      await readActor(c),
+    );
+    return reactions ? c.json(reactions) : notFound(c);
+  })
+  .put(
+    "/:shareId/reactions/:key",
+    validate("param", reactionParams),
+    async (c) => {
+      const { shareId, key } = c.req.valid("param");
+      const actor = (await readActor(c)) ?? (await issueGuest(c));
+      const reactions = await addReaction(c.env.DB, shareId, actor, key);
+      return reactions ? c.json(reactions) : notFound(c);
+    },
+  )
+  .delete(
+    "/:shareId/reactions/:key",
+    validate("param", reactionParams),
+    async (c) => {
+      const { shareId, key } = c.req.valid("param");
+      const actor = await readActor(c);
+      const reactions = await removeReaction(c.env.DB, shareId, actor, key);
+      return reactions ? c.json(reactions) : notFound(c);
+    },
+  );
