@@ -4,6 +4,7 @@ import { type AuthEnv, requireAuth } from "../auth/require-auth";
 import { createDb } from "../db/client";
 import { failure } from "../errors";
 import { createWork } from "../services/create-work";
+import { deleteWork } from "../services/delete-work";
 import {
   getOwnedWork,
   listOwnedWorks,
@@ -52,4 +53,9 @@ export const workRoutes = new Hono<AuthEnv>()
       c.req.valid("json").title,
     );
     return work ? c.json(work) : notFound(c);
-  });
+  })
+  .delete("/:id", async (c) =>
+    (await deleteWork(c.env, c.executionCtx, c.req.param("id"), c.var.userId))
+      ? c.body(null, 204)
+      : notFound(c),
+  );
