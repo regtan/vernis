@@ -149,3 +149,6 @@ export type CreateCommentRequest = z.infer<typeof createCommentRequestSchema>;
 export const guestCommentRequestSchema = createCommentRequestSchema.extend({
   guestName: guestNameSchema,
 });
+
+export const updateWorkRequestSchema = z.object({ title: titleSchema });
+export type UpdateWorkRequest = z.infer<typeof updateWorkRequestSchema>;

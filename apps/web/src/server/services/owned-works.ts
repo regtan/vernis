@@ -1,7 +1,13 @@
-import type { OwnedVersion, OwnedWork, OwnedWorkDetail } from "@vernis/shared";
+import type {
+  OwnedVersion,
+  OwnedWork,
+  OwnedWorkDetail,
+  Page,
+} from "@vernis/shared";
 import { and, asc, eq, sql } from "drizzle-orm";
 import type { Db } from "../db/client";
 import { work, workVersion } from "../db/schema";
+import { type PageQuery, pagination } from "../pagination";
 
 const iso = (time: number) => new Date(time).toISOString();
 
@@ -78,4 +84,38 @@ export async function getOwnedWork(
     ...toOwnedWork(row, appOrigin),
     versions: versions.map(toOwnedVersion),
   };
+}
+
+export async function listOwnedWorks(
+  db: Db,
+  ownerId: string,
+  appOrigin: string,
+  query: PageQuery,
+): Promise<Page<OwnedWork>> {
+  const { where, orderBy, take, page } = pagination(query, work, "desc");
+  const rows = await db
+    .select(ownedWorkColumns)
+    .from(work)
+    .where(and(eq(work.ownerId, ownerId), where))
+    .orderBy(...orderBy)
+    .limit(take);
+  const { items, nextCursor } = page(rows);
+  return { items: items.map((row) => toOwnedWork(row, appOrigin)), nextCursor };
+}
+
+export async function renameWork(
+  db: Db,
+  id: string,
+  ownerId: string,
+  appOrigin: string,
+  title: string,
+): Promise<OwnedWork | null> {
+  const [, [row]] = await db.batch([
+    db
+      .update(work)
+      .set({ title, updatedAt: Date.now() })
+      .where(ownedBy(id, ownerId)),
+    db.select(ownedWorkColumns).from(work).where(ownedBy(id, ownerId)),
+  ]);
+  return row ? toOwnedWork(row, appOrigin) : null;
 }
