@@ -48,7 +48,9 @@ export async function requireGuest(client: QueryClient, next: unknown) {
     throw redirect({ href: safeNext(next), replace: true });
 }
 
-export function refreshSession(client: QueryClient) {
+export async function refreshSession(client: QueryClient) {
+  // 操作の前に始まった取得を待つと、古い状態を受け取ってしまう
+  await client.cancelQueries({ queryKey: sessionQuery.queryKey });
   return client.fetchQuery({ ...sessionQuery, staleTime: 0 });
 }
 

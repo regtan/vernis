@@ -305,6 +305,30 @@ test("未確認の利用者も、新しい宛先のリンクで確認済みに�
   expect(await row()).toEqual({ email: "new@example.com", email_verified: 1 });
 });
 
+test("TC-19-E05 登録時の配送に失敗しても、後から再送できる", async () => {
+  const failing = { send: () => Promise.reject(new Error("障害")) };
+  const context = createExecutionContext();
+  await createAuth(env, context, failing).api.signUpEmail({
+    body: {
+      username: "alice",
+      password: PASSWORD,
+      name: "アリス",
+      email: "alice@example.com",
+    },
+  });
+  await waitOnExecutionContext(context);
+  expect(await mails()).toEqual([]);
+  const { cookie } = await login("alice");
+  const resent = await send(
+    "/api/auth/send-verification-email",
+    { email: "alice@example.com" },
+    { cookie },
+  );
+  expect(resent.status).toBe(200);
+  await vi.waitFor(async () => expect(await mails()).toHaveLength(1));
+  expect((await mails())[0].to).toBe("alice@example.com");
+});
+
 test("認証の失敗のログに、入力値を含めない", async () => {
   const spies = (["log", "info", "warn", "error", "debug"] as const).map(
     (level) => vi.spyOn(console, level).mockImplementation(() => {}),

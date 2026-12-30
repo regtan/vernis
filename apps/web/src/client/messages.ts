@@ -33,6 +33,7 @@ const authMessages: Record<string, string> = {
   INVALID_USERNAME: wrongLogin,
   USERNAME_TOO_SHORT: wrongLogin,
   USERNAME_TOO_LONG: wrongLogin,
+  INVALID_PASSWORD: "現在のパスワードが違います。",
 };
 
 export function errorMessage(error: unknown): string {

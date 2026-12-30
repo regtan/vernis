@@ -5,11 +5,14 @@ import {
   createRoute,
   createRouter,
   lazyRouteComponent,
+  Outlet,
   type RouterHistory,
 } from "@tanstack/react-router";
 import { requireGuest, requireSession } from "./auth/session";
+import { parseLinkSearch } from "./auth/verification";
 import { Layout } from "./components/Layout";
 import { ErrorNotice, Loading, NotFound } from "./components/Status";
+import { VerificationNotice } from "./components/VerificationNotice";
 
 export const rootRoute = createRootRouteWithContext<{
   queryClient: QueryClient;
@@ -62,6 +65,18 @@ const protectedRoute = createRoute({
   id: "protected",
   beforeLoad: ({ context, location }) =>
     requireSession(context.queryClient, location.href),
+  component: () => (
+    <>
+      <VerificationNotice />
+      <Outlet />
+    </>
+  ),
+});
+const settingsRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: "/settings",
+  validateSearch: parseLinkSearch,
+  component: lazyRouteComponent(() => import("./routes/settings"), "Settings"),
 });
 const worksRoute = createRoute({
   getParentRoute: () => protectedRoute,
@@ -74,7 +89,7 @@ const routeTree = rootRoute.addChildren([
   forgotPasswordRoute,
   resetPasswordRoute,
   guestRoute.addChildren([loginRoute, signupRoute]),
-  protectedRoute.addChildren([worksRoute]),
+  protectedRoute.addChildren([worksRoute, settingsRoute]),
 ]);
 
 export function routerOptions<Tree extends AnyRoute>(

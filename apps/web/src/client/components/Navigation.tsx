@@ -27,6 +27,9 @@ export function Navigation() {
         <Link to="/works" className={item}>
           作品一覧
         </Link>
+        <Link to="/settings" className={item}>
+          設定
+        </Link>
         <button
           type="button"
           className={`${item} cursor-pointer disabled:cursor-not-allowed disabled:opacity-60`}
