@@ -4,6 +4,7 @@ export interface Env {
   ASSETS: Fetcher;
   DB: D1Database;
   WORKS_BUCKET: R2Bucket;
+  SIGNUP_LIMITER: RateLimit;
   EMAIL?: SendEmail;
   BETTER_AUTH_SECRET: string;
   MAIL_FROM: string;
