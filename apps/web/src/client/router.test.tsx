@@ -16,6 +16,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { z } from "zod";
+import { sessionQuery } from "./auth/session";
 import { ErrorNotice, Loading } from "./components/Status";
 import { apiQuery, createQueryClient } from "./queries";
 import { createAppRouter, rootRoute, routerOptions } from "./router";
@@ -42,15 +43,23 @@ const slow = createRoute({
   component: Slow,
 });
 
+function guestClient() {
+  const client = createQueryClient();
+  client.setQueryData(sessionQuery.queryKey, null);
+  return client;
+}
+
 function show(path: string) {
+  const client = guestClient();
   const router = createRouter(
     routerOptions(
       rootRoute.addChildren([home, slow]),
+      client,
       createMemoryHistory({ initialEntries: [path] }),
     ),
   );
   render(
-    <QueryClientProvider client={createQueryClient()}>
+    <QueryClientProvider client={client}>
       <RouterProvider router={router as never} />
     </QueryClientProvider>,
   );
@@ -109,10 +118,16 @@ test("失敗を日本語で案内し、再試行で回復する", async () => {
 });
 
 test("未知のパスだけを404にする", async () => {
+  const client = guestClient();
   const router = createAppRouter(
+    client,
     createMemoryHistory({ initialEntries: ["/missing"] }),
   );
-  render(<RouterProvider router={router} />);
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
   await screen.findByRole("heading", { name: "ページが見つかりません" });
   expect(document.title).toBe("ページが見つかりません | Vernis");
   fireEvent.click(screen.getByRole("link", { name: "トップへ戻る" }));

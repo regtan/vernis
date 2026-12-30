@@ -1,0 +1,20 @@
+{
+  "staging": {
+    "name": "vernis-web-staging",
+    "appOrigin": "https://staging.vernis.cc",
+    "contentOrigin": null,
+    "mailFrom": "noreply@vernis.cc",
+    "database": { "name": "vernis-staging", "id": null },
+    "bucket": "vernis-works-staging",
+    "rateLimitPrefix": "2"
+  },
+  "live": {
+    "name": "vernis-web-live",
+    "appOrigin": "https://vernis.cc",
+    "contentOrigin": null,
+    "mailFrom": "noreply@vernis.cc",
+    "database": { "name": "vernis-live", "id": null },
+    "bucket": "vernis-works-live",
+    "rateLimitPrefix": "3"
+  }
+}

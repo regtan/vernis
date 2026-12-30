@@ -1,5 +1,5 @@
 import type { ErrorCode } from "@vernis/shared";
-import { ApiFailure } from "./api";
+import { ApiFailure, AuthFailure, UncertainFailure } from "./api";
 
 const messages: Record<ErrorCode, string> = {
   VALIDATION_ERROR: "入力内容を確認してください。",
@@ -27,8 +27,23 @@ const messages: Record<ErrorCode, string> = {
   INTERNAL_ERROR: "処理できませんでした。時間をおいて再度お試しください。",
 };
 
+const wrongLogin = "IDまたはパスワードが違います。";
+const authMessages: Record<string, string> = {
+  INVALID_USERNAME_OR_PASSWORD: wrongLogin,
+  INVALID_USERNAME: wrongLogin,
+  USERNAME_TOO_SHORT: wrongLogin,
+  USERNAME_TOO_LONG: wrongLogin,
+  INVALID_PASSWORD: "現在のパスワードが違います。",
+};
+
 export function errorMessage(error: unknown): string {
-  if (error instanceof ApiFailure) return messages[error.code];
+  if (error instanceof AuthFailure)
+    return authMessages[error.code] ?? messages.INTERNAL_ERROR;
+  if (error instanceof ApiFailure)
+    return error.code === "RATE_LIMITED" && error.retryAfter
+      ? `操作の回数が上限に達しました。${error.retryAfter}秒ほど待ってからお試しください。`
+      : messages[error.code];
+  if (error instanceof UncertainFailure) return error.message;
   return "通信できませんでした。接続を確認して、再度お試しください。";
 }
 

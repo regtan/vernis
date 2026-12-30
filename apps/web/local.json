@@ -2,9 +2,11 @@
   "name": "vernis-web",
   "main": "src/server/index.ts",
   "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat"],
   "vars": {
     "APP_ORIGIN": "http://localhost:5173",
-    "CONTENT_ORIGIN": "http://localhost:8787"
+    "CONTENT_ORIGIN": "http://localhost:8787",
+    "MAIL_FROM": "noreply@example.com"
   },
   "d1_databases": [
     {
@@ -14,5 +16,28 @@
       "migrations_dir": "migrations"
     }
   ],
-  "r2_buckets": [{ "binding": "WORKS_BUCKET", "bucket_name": "vernis-works" }]
+  "r2_buckets": [
+    {
+      "binding": "WORKS_BUCKET",
+      "bucket_name": "vernis-works"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "SIGNUP_LIMITER",
+      "namespace_id": "1001",
+      "simple": {
+        "limit": 10,
+        "period": 60
+      }
+    },
+    {
+      "name": "FEEDBACK_LIMITER",
+      "namespace_id": "1002",
+      "simple": {
+        "limit": 60,
+        "period": 60
+      }
+    }
+  ]
 }

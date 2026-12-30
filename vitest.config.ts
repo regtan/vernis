@@ -9,9 +9,9 @@ import local from "./apps/web/local.json" with { type: "json" };
 
 const workers = [
   "apps/**/src/**/*.workers.test.ts",
-  "apps/content/src/bindings.test.ts",
   "apps/web/src/server/db/migrations.test.ts",
   "apps/web/src/server/pagination.test.ts",
+  "apps/web/src/server/**/*.integration.test.ts",
 ];
 const content = unstable_readConfig({ config: "apps/content/wrangler.jsonc" });
 const [bucket] = content.r2_buckets;
@@ -21,7 +21,8 @@ if (
   !content.main ||
   !bucket.bucket_name ||
   !resolver ||
-  resolver.service !== local.name
+  resolver.service !== local.name ||
+  content.vars.APP_ORIGIN !== local.vars.APP_ORIGIN
 )
   throw new Error("配信Workerの接続設定が不正です");
 const project = "workers";
@@ -38,6 +39,7 @@ export default defineConfig({
           include: [
             "{apps,packages}/**/src/**/*.test.{ts,tsx}",
             "tests/**/*.test.ts",
+            "e2e/**/*.test.ts",
           ],
           exclude: [...workers, "**/node_modules/**"],
         },
@@ -52,13 +54,14 @@ export default defineConfig({
               // pool-workers 0.23 同梱の workerd が扱える最新日。
               compatibilityDate,
               serviceBindings: { CONTENT: content.name },
+              r2Buckets: { MAIL_LOG: "local-mail-log" },
               workers: [
                 {
                   name: content.name,
                   compatibilityDate,
                   modules: true,
                   script: await bundleContent(content.main),
-                  bindings: { SMOKE: "1" },
+                  bindings: content.vars,
                   r2Buckets: { [bucket.binding]: bucket.bucket_name },
                   serviceBindings: {
                     [resolver.binding]: {
@@ -70,12 +73,18 @@ export default defineConfig({
               ],
               bindings: {
                 SMOKE: "1",
+                BETTER_AUTH_SECRET: "test-only-value-that-is-not-a-secret",
                 TEST_MIGRATIONS: await readD1Migrations("apps/web/migrations"),
               },
             },
           }),
         ],
-        test: { name: project, include: workers },
+        test: {
+          name: project,
+          include: workers,
+          // 本体の読み込みは数秒かかる。最初のテストの制限時間に含めない
+          setupFiles: ["apps/web/src/server/test-setup.ts"],
+        },
       },
     ],
     coverage: {

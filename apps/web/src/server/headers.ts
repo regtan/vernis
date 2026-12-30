@@ -1,5 +1,5 @@
 import type { MiddlewareHandler } from "hono";
-import type { Env } from "./routes/api";
+import type { Env } from "./env";
 export const headers: MiddlewareHandler<{ Bindings: Env }> = async (
   c,
   next,

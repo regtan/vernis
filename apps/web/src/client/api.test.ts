@@ -35,13 +35,15 @@ test("成功データを検証して返し、204は本文なしで完了する",
     }),
   );
   reply(null, 204);
-  expect(await requestVoid("/api/v1/x", { method: "DELETE" })).toBeUndefined();
+  expect(
+    await requestVoid("/api/v1/x", { method: "DELETE" }, 204),
+  ).toBeUndefined();
 });
 
 test("FormDataは変換せず、Content-Typeをブラウザに任せる", async () => {
   reply(null, 204);
   const body = new FormData();
-  await requestVoid("/api/v1/x", { method: "POST", body });
+  await requestVoid("/api/v1/x", { method: "POST", body }, 204);
   expect(fetch).toHaveBeenCalledWith(
     "/api/v1/x",
     expect.objectContaining({ body, headers: undefined }),
@@ -96,4 +98,14 @@ test("中断は通信の失敗として扱わない", async () => {
 test("すべてのエラーコードに日本語の案内がある", () => {
   for (const code of errorCodeSchema.options)
     expect(errorMessage(new ApiFailure(400, code))).toMatch(/[ぁ-ん]/);
+});
+
+test("削除と登録で想定外の200 HTMLを成功扱いしない", async () => {
+  reply("<html></html>");
+  await expect(
+    requestVoid("/api/v1/x", { method: "DELETE" }, 204),
+  ).rejects.toBeInstanceOf(ConnectionFailure);
+  await expect(
+    requestVoid("/api/v1/signup", { method: "POST" }, 201),
+  ).rejects.toBeInstanceOf(ConnectionFailure);
 });

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { REACTIONS } from "./limits";
+import { LIMITS, REACTIONS } from "./limits";
 import {
   commentBodySchema,
   displayNameSchema,
@@ -73,6 +73,10 @@ export const invitationSchema = z.object({
   expiresAt: isoDateTimeSchema,
 });
 export type Invitation = z.infer<typeof invitationSchema>;
+export const invitationPageSchema = pageSchema(invitationSchema).extend({
+  available: z.int().min(0).max(LIMITS.activeInvitationsPerUser),
+});
+export type InvitationPage = z.infer<typeof invitationPageSchema>;
 export const createdInvitationSchema = invitationSchema.extend({
   code: requiredCode,
 });
@@ -149,3 +153,6 @@ export type CreateCommentRequest = z.infer<typeof createCommentRequestSchema>;
 export const guestCommentRequestSchema = createCommentRequestSchema.extend({
   guestName: guestNameSchema,
 });
+
+export const updateWorkRequestSchema = z.object({ title: titleSchema });
+export type UpdateWorkRequest = z.infer<typeof updateWorkRequestSchema>;

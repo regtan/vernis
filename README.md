@@ -3,7 +3,7 @@
 AIツールなどで作ったHTMLをアップロードしてURLで共有し、見た人からコメントとリアクションをもらえるWebサービスです。見る人の会員登録は要りません。
 
 > [!NOTE]
-> 開発環境と本体・作品配信の骨組みまで用意しています。サービスとしてはまだ動作しません。
+> 開発環境、データベース、認証の土台まで用意しています。サービスとしてはまだ動作しません。
 
 ## MVPで作る機能
 
@@ -44,10 +44,10 @@ Node.js 26 LTS と pnpm 11（11.11.0）を用意し、リポジトリのルー�
 
 ```sh
 pnpm install --frozen-lockfile
-cp -n apps/web/.dev.vars.example apps/web/.dev.vars
+pnpm db:migrate
 ```
 
-`BETTER_AUTH_SECRET` は現在は空で起動できます。実値は手元の `.dev.vars` にだけ記入してください。
+設定の変更は不要です。値を変えたいときだけ、`apps/web/.dev.vars.example` を `.dev.vars` に写して書き換えます。
 依存の競合で復元できない場合は、変更元と取り込み先の両方の `package.json` を照合し、宣言を整えてから `pnpm install` でロックファイルを再生成します。差分を確認し、再度 `pnpm install --frozen-lockfile` が通ることを確認してください。
 
 型検査、Biome の検査、ビルドの順に確認してから本体を起動します。整形には `pnpm format` を使います。
@@ -59,13 +59,31 @@ pnpm build
 pnpm dev
 ```
 
-本体の http://localhost:5173/ が起動したら、別の端末でルートから `pnpm dev:content` を起動します。作品配信は http://localhost:8787/ で待ち受けます。通常起動時は本体の空白ページと配信側の404が正常です。終了は両端末で Ctrl+C です。
+本体の http://localhost:5173/ が起動したら、別の端末でルートから `pnpm dev:content` を起動します。作品配信は http://localhost:8787/ で待ち受けます。配信側のトップは404が正常です。終了は両端末で Ctrl+C です。
 
 本体の `cloudflare.config.ts` と Workers テストは `apps/web/local.json` の設定を共有します。D1 のローカル操作にも `--config apps/web/local.json --local --persist-to .wrangler/state` を指定します。配信側は同じ保存先の R2 と本体の ContentResolver だけを使います。認証情報は本体にのみ設定してください。
 
+### 招待コードとメール
+
+最初の投稿者の登録には、運営者が発行した招待コードを使います。
+
+```sh
+pnpm ops invite:create --local
+```
+
+運営者は、共有URLを指定して作品を非公開にできます。データは消えず、`work:unhide` で元に戻せます。
+
+```sh
+pnpm ops work:hide <共有URL> --local
+```
+
+検証環境では `--local` の代わりに `--remote --env staging`、本番では `--remote --env live` を付けます。D1名と本体URLは `apps/web/environments.json` から取得します。`database.id` が未設定の環境では実行できません。確認時に環境名とD1名を照合してください。
+
+ローカルではメールを外部に送りません。送るはずだった内容は、起動中に http://localhost:5173/__dev/mails で確認できます。
+
 ### テスト
 
-- `pnpm test` で単体試験と Workers 結合試験を実行します。通常は `*.test.ts`、Workers 用はアプリの src 内に `*.workers.test.ts` を置きます。`apps/content/src/bindings.test.ts` も Workers で動きます。
+- `pnpm test` で単体試験と Workers 結合試験を実行します。通常は `*.test.ts`、Workers 用は `apps/web/src/server` 内に `*.integration.test.ts` を置きます。
 - `pnpm test:coverage` は両アプリと共有コードの行カバレッジが合計80%未満なら失敗します。HTMLレポートは `coverage/` に出ます。
 - 初回は `pnpm exec playwright install chromium --only-shell` でブラウザを準備します。両ポートを空けて `pnpm test:e2e` を実行すると、本体、作品配信の順に起動します。疎通確認用の経路はテスト時だけ有効になり、D1・R2と接続情報は実行ごとに分け、終了時に `.wrangler/e2e-*` の該当ディレクトリを削除します。
 

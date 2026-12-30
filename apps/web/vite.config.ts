@@ -16,10 +16,16 @@ export default defineConfig(({ command, mode }) => ({
         path: process.env.VERNIS_STATE ?? "../../.wrangler/state",
       },
       config(config) {
-        if (command === "serve" && mode === "smoke") {
+        if (command === "serve") {
           config.worker.env = {
             ...config.worker.env,
-            SMOKE: { type: "text", value: "1" },
+            // 手元の開発だけで使う値。公開環境ではsecretを登録する
+            BETTER_AUTH_SECRET: {
+              type: "text",
+              value: "local-development-only-not-a-secret",
+            },
+            MAIL_LOG: { type: "r2", name: "local-mail-log" },
+            ...(mode === "smoke" && { SMOKE: { type: "text", value: "1" } }),
           };
         }
         return config;

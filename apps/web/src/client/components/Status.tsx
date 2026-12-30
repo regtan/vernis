@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { errorMessage } from "../messages";
 import { usePageTitle } from "../title";
 import { Button, buttonClass } from "./Button";
@@ -7,6 +8,17 @@ export function Loading() {
   return (
     <p role="status" className="py-8 text-muted">
       読み込み中
+    </p>
+  );
+}
+
+export function Success({ children }: { children: ReactNode }) {
+  return (
+    <p
+      role="status"
+      className="rounded-md border border-line bg-surface px-4 py-3 leading-relaxed"
+    >
+      {children}
     </p>
   );
 }

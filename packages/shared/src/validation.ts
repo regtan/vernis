@@ -13,13 +13,14 @@ function hasLength(min: number, max: number) {
 
 // 従来の trim() が除く BOM も Unicode の空白と同様に扱う。
 const whitespace = /[\p{White_Space}\uFEFF]/u;
-const trimmedText = z.string().overwrite((value) => {
+export function trimText(value: string) {
   let start = 0;
   let end = value.length;
   while (start < end && whitespace.test(value.charAt(start))) start++;
   while (end > start && whitespace.test(value.charAt(end - 1))) end--;
   return value.slice(start, end);
-});
+}
+const trimmedText = z.string().overwrite(trimText);
 
 function requiredText(max: number) {
   return trimmedText
