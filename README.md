@@ -3,7 +3,7 @@
 AIツールなどで作ったHTMLをアップロードしてURLで共有し、見た人からコメントとリアクションをもらえるWebサービスです。見る人の会員登録は要りません。
 
 > [!NOTE]
-> 開発環境と本体・作品配信の骨組みまで用意しています。サービスとしてはまだ動作しません。
+> 開発環境、データベース、認証の土台まで用意しています。サービスとしてはまだ動作しません。
 
 ## MVPで作る機能
 
@@ -44,10 +44,10 @@ Node.js 26 LTS と pnpm 11（11.11.0）を用意し、リポジトリのルー�
 
 ```sh
 pnpm install --frozen-lockfile
-cp -n apps/web/.dev.vars.example apps/web/.dev.vars
+pnpm db:migrate
 ```
 
-`BETTER_AUTH_SECRET` は現在は空で起動できます。実値は手元の `.dev.vars` にだけ記入してください。
+設定の変更は不要です。値を変えたいときだけ、`apps/web/.dev.vars.example` を `.dev.vars` に写して書き換えます。
 依存の競合で復元できない場合は、変更元と取り込み先の両方の `package.json` を照合し、宣言を整えてから `pnpm install` でロックファイルを再生成します。差分を確認し、再度 `pnpm install --frozen-lockfile` が通ることを確認してください。
 
 型検査、Biome の検査、ビルドの順に確認してから本体を起動します。整形には `pnpm format` を使います。
@@ -59,9 +59,19 @@ pnpm build
 pnpm dev
 ```
 
-本体の http://localhost:5173/ が起動したら、別の端末でルートから `pnpm dev:content` を起動します。作品配信は http://localhost:8787/ で待ち受けます。通常起動時は本体の空白ページと配信側の404が正常です。終了は両端末で Ctrl+C です。
+本体の http://localhost:5173/ が起動したら、別の端末でルートから `pnpm dev:content` を起動します。作品配信は http://localhost:8787/ で待ち受けます。配信側のトップは404が正常です。終了は両端末で Ctrl+C です。
 
 本体の `cloudflare.config.ts` と Workers テストは `apps/web/local.json` の設定を共有します。D1 のローカル操作にも `--config apps/web/local.json --local --persist-to .wrangler/state` を指定します。配信側は同じ保存先の R2 と本体の ContentResolver だけを使います。認証情報は本体にのみ設定してください。
+
+### 招待コードとメール
+
+最初の投稿者の登録には、運営者が発行した招待コードを使います。
+
+```sh
+pnpm ops invite:create --local
+```
+
+ローカルではメールを外部に送りません。送るはずだった内容は、起動中に http://localhost:5173/__dev/mails で確認できます。
 
 ### テスト
 

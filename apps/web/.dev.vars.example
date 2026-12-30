@@ -1,4 +1,4 @@
 APP_ORIGIN=http://localhost:5173
 CONTENT_ORIGIN=http://localhost:8787
 MAIL_FROM=noreply@example.com
-BETTER_AUTH_SECRET=
+# BETTER_AUTH_SECRET は開発サーバーが手元用の値を渡すため、書かなくてよい
