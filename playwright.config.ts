@@ -21,7 +21,7 @@ export default defineConfig({
   testDir: "e2e",
   webServer: [
     {
-      command: "pnpm dev --mode smoke",
+      command: "pnpm db:migrate && pnpm dev --mode smoke",
       port: Number(new URL(local.vars.APP_ORIGIN).port),
       reuseExistingServer: false,
       env,

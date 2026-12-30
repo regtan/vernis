@@ -1,5 +1,6 @@
 import { Link, Outlet, useLocation } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef } from "react";
+import { Navigation } from "./Navigation";
 
 export function Layout() {
   const main = useRef<HTMLElement>(null);
@@ -19,13 +20,14 @@ export function Layout() {
         本文へ移動
       </a>
       <header className="border-b border-line">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 px-4 py-1">
           <Link
             to="/"
             className="text-xl font-bold tracking-tight text-lacquer"
           >
             Vernis
           </Link>
+          <Navigation />
         </div>
       </header>
       <main

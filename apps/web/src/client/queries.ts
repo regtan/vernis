@@ -1,9 +1,21 @@
-import { QueryClient, queryOptions } from "@tanstack/react-query";
+import {
+  MutationCache,
+  QueryCache,
+  QueryClient,
+  queryOptions,
+} from "@tanstack/react-query";
 import type { z } from "zod";
-import { ConnectionFailure, request } from "./api";
+import { ApiFailure, ConnectionFailure, request } from "./api";
 
-export function createQueryClient() {
+/** onUnauthenticated: 表示中にセッションが切れたときに呼ぶ */
+export function createQueryClient(onUnauthenticated: () => void = () => {}) {
+  const onError = (error: unknown) => {
+    if (error instanceof ApiFailure && error.status === 401)
+      onUnauthenticated();
+  };
   return new QueryClient({
+    queryCache: new QueryCache({ onError }),
+    mutationCache: new MutationCache({ onError }),
     defaultOptions: {
       queries: {
         // 4xxは再試行しても結果が変わらない
