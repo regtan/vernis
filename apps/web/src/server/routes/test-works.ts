@@ -46,3 +46,6 @@ export const count = (table: string, where = "1") =>
   );
 export const codeOf = async (response: Response) =>
   (await response.json<{ error: { code: string } }>()).error.code;
+/** 共有URLの末尾から、閲覧者向けAPIのパスを作る */
+export const sharedPath = ({ shareUrl }: Pick<OwnedWorkDetail, "shareUrl">) =>
+  `/api/v1/shared/${shareUrl.split("/").at(-1)}`;

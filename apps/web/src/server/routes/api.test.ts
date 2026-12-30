@@ -103,7 +103,7 @@ test("プリフライトと未定義APIを許可しない", async () => {
   const app = createApp();
   for (const method of ["GET", "OPTIONS"]) {
     const res = await app.request(
-      path,
+      "/api/v1/undefined",
       { method, headers: { origin } },
       local.vars,
     );
