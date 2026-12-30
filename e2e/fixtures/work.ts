@@ -58,3 +58,25 @@ export async function openAsGuest(browser: Browser, url: string) {
 }
 export const workFrame = (page: Page) =>
   page.frameLocator('iframe[title="朝の空"]');
+
+export const comments = (page: Page) =>
+  page.getByRole("list", { name: "コメントの一覧" }).getByRole("listitem");
+
+export async function postComment(page: Page, body: string, name?: string) {
+  if (name !== undefined)
+    await page.getByLabel("名前", { exact: true }).fill(name);
+  await page.getByLabel("コメントの本文").fill(body);
+  await page.getByRole("button", { name: "コメントする" }).click();
+  await expect(page.getByText("コメントを投稿しました")).toBeVisible();
+}
+export const reaction = (page: Page, label: string, count: number) =>
+  page.getByRole("button", { name: `${label} ${count}件`, exact: true });
+
+/** 確定した件数で確かめられるよう、応答を待つ */
+export async function react(page: Page, label: string, count: number) {
+  const response = page.waitForResponse(
+    (r) => /\/reactions\/\w+$/.test(r.url()) && r.request().method() !== "GET",
+  );
+  await reaction(page, label, count).click();
+  expect((await response).status()).toBe(200);
+}

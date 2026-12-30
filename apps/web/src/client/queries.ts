@@ -24,8 +24,11 @@ export function createQueryClient(onUnauthenticated: () => void = () => {}) {
         retry: (count, error) =>
           error instanceof ConnectionFailure && count < 1,
         refetchOnWindowFocus: false,
+        // 標準では、通信が切れている間は失敗にならず、待ち続ける
+        networkMode: "always",
+        refetchOnReconnect: true,
       },
-      mutations: { retry: false },
+      mutations: { retry: false, networkMode: "always" },
     },
   });
 }
