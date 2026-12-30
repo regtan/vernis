@@ -4,7 +4,7 @@ const HEADER_LIMIT = 8_192;
 const PART_LIMIT = 10;
 const CR = 13;
 
-export interface Part {
+interface Part {
   name: string;
   fileName?: string;
   bytes: Uint8Array;

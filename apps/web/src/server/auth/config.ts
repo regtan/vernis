@@ -8,7 +8,7 @@ import * as schema from "../db/schema";
 import type { Env } from "../env";
 import { createMailer, deliverLater } from "../services/mailer";
 
-export const RESET_TOKEN_SECONDS = 3600;
+const RESET_TOKEN_SECONDS = 3600;
 const VERIFICATION_TOKEN_SECONDS = 3600;
 /** 回数制限の記録を消してよいかの判断にも使う */
 export const LONGEST_RATE_LIMIT_SECONDS = 60;

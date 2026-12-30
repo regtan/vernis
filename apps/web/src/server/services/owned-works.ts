@@ -11,7 +11,7 @@ import { type PageQuery, pagination } from "../pagination";
 
 const iso = (time: number) => new Date(time).toISOString();
 
-export const ownedWorkColumns = {
+const ownedWorkColumns = {
   id: work.id,
   shareId: work.shareId,
   title: work.title,
@@ -34,7 +34,7 @@ interface OwnedWorkRow {
   reactionCount: number;
 }
 
-export function toOwnedWork(row: OwnedWorkRow, appOrigin: string): OwnedWork {
+function toOwnedWork(row: OwnedWorkRow, appOrigin: string): OwnedWork {
   return {
     id: row.id,
     shareUrl: `${appOrigin}/w/${row.shareId}`,
@@ -62,7 +62,7 @@ export function toOwnedVersion(
   };
 }
 
-export const ownedBy = (id: string, ownerId: string) =>
+const ownedBy = (id: string, ownerId: string) =>
   and(eq(work.id, id), eq(work.ownerId, ownerId));
 
 export async function getOwnedWork(
@@ -74,7 +74,12 @@ export async function getOwnedWork(
   const [[row], versions] = await db.batch([
     db.select(ownedWorkColumns).from(work).where(ownedBy(id, ownerId)),
     db
-      .select()
+      .select({
+        versionNo: workVersion.versionNo,
+        byteSize: workVersion.byteSize,
+        createdAt: workVersion.createdAt,
+        deletedAt: workVersion.deletedAt,
+      })
       .from(workVersion)
       .where(eq(workVersion.workId, id))
       .orderBy(asc(workVersion.versionNo)),

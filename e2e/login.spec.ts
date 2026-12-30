@@ -7,6 +7,7 @@ import {
   signup,
   test,
 } from "./fixtures/account";
+import { expectNoHorizontalScroll } from "./fixtures/inspect";
 import { mailbox, select } from "./fixtures/mailbox";
 
 test("TC-01-01 TC-02-01 TC-02-02 登録、ログアウト、ログインができる", async ({
@@ -69,11 +70,7 @@ for (const [path, title] of [
     await page.getByLabel("ID").focus();
     await page.keyboard.press("Enter");
     await expect(page.locator('[aria-invalid="true"]').first()).toBeFocused();
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= window.innerWidth,
-      ),
-    ).toBe(true);
+    await expectNoHorizontalScroll(page);
     const axe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();

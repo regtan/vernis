@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import local from "../apps/web/local.json" with { type: "json" };
+import { expectNoHorizontalScroll } from "./fixtures/inspect";
 
 test.use({ baseURL: local.vars.APP_ORIGIN });
 
@@ -23,11 +24,7 @@ for (const [path, heading] of [
     ).toBeVisible();
     // スタイルがCSPで遮断されると、既定の書体と余白に戻る
     await expect(page.locator("body")).toHaveCSS("margin", "0px");
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= window.innerWidth,
-      ),
-    ).toBe(true);
+    await expectNoHorizontalScroll(page);
     const axe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();

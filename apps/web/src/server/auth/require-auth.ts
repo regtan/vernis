@@ -3,7 +3,7 @@ import type { Env } from "../env";
 import { failure } from "../errors";
 import { createAuth } from "./config";
 
-export interface AuthVariables {
+interface AuthVariables {
   userId: string;
   displayName: string;
 }

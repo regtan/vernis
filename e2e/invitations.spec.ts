@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, heading, newAccount, signup, test } from "./fixtures/account";
+import { expectNoHorizontalScroll } from "./fixtures/inspect";
 
 test("TC-05-01 TC-05-03 発行、コピー、取り消しができる", async ({
   page,
@@ -27,11 +28,7 @@ test("TC-05-01 TC-05-03 発行、コピー、取り消しができる", async ({
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();
   expect(await axe()).toMatchObject({ violations: [], incomplete: [] });
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBe(true);
+  await expectNoHorizontalScroll(page);
   await page.reload();
   await expect(row).toBeVisible();
   await expect(page.getByText(code)).toHaveCount(0);

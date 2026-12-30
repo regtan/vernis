@@ -6,7 +6,7 @@ type Bindings = Pick<Env, "DB" | "WORKS_BUCKET">;
 const GRACE_MS = 24 * 60 * 60 * 1000;
 const LIST_ATTEMPTS = 3;
 
-export interface FileReport {
+interface FileReport {
   deleted: number;
   /** 照合か削除に失敗し、次回に回したファイルの数 */
   skipped: number;

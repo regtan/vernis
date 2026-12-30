@@ -8,6 +8,7 @@ import {
   signup,
   test,
 } from "./fixtures/account";
+import { expectNoHorizontalScroll } from "./fixtures/inspect";
 import { mailbox } from "./fixtures/mailbox";
 
 test("TC-01-02 TC-03-03 TC-04-02 TC-04-03 未確認から確認、アドレス変更までできる", async ({
@@ -86,11 +87,7 @@ test("設定画面は375pxに収まり、アクセシビリティの違反がな
   for (const path of ["/works", "/settings", "/forgot-password"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= window.innerWidth,
-      ),
-    ).toBe(true);
+    await expectNoHorizontalScroll(page);
     const axe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();

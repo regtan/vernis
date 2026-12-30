@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures/account";
+import { expectNoHorizontalScroll } from "./fixtures/inspect";
 import { openAsGuest, publish, versionHtml, workFrame } from "./fixtures/work";
 
 test("TC-09-01 TC-09-02 最新の版を表示し、過去の版と切り替えられる", async ({
@@ -43,11 +44,7 @@ test("TC-15-01 作品のスクリプトが動き、375pxでも横にはみ出さ
   await expect(
     workFrame(guest).getByRole("button", { name: "押した" }),
   ).toBeVisible();
-  expect(
-    await guest.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBe(true);
+  await expectNoHorizontalScroll(guest);
   const top = async (name: string) =>
     (await guest.getByRole("heading", { name }).boundingBox())?.y ?? 0;
   const frameBox = await guest.locator("iframe").boundingBox();

@@ -21,7 +21,7 @@ export interface Io {
 }
 
 const LOCAL_CONFIG = "apps/web/local.json";
-export const LOCAL_STATE = ".wrangler/state";
+const LOCAL_STATE = ".wrangler/state";
 
 export function wranglerArgs(remote: boolean, database: string, sql: string) {
   const place = remote

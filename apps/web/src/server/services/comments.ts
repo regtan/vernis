@@ -94,10 +94,7 @@ export async function createComment(
   const userId = actor.kind === "user" ? actor.userId : null;
   const guestHash = actor.kind === "guest" ? actor.guestHash : null;
   // 同時に送られても上限を超えないよう、条件の確認を登録と同じ文に含める
-  const [inserted, state, recent] = await db.batch<{
-    active: number;
-    created_at: number;
-  }>([
+  const statements = [
     db
       .prepare(
         `INSERT INTO comment
@@ -135,20 +132,28 @@ export async function createComment(
          FROM work w WHERE w.share_id = ? AND w.hidden_at IS NULL`,
       )
       .bind(versionNo, shareId),
+  ];
+  if (guestHash !== null) {
     // 上限に達しているとき、これが1分たてば次を送れる
-    db
-      .prepare(
-        `SELECT created_at FROM comment
+    statements.push(
+      db
+        .prepare(
+          `SELECT created_at FROM comment
          WHERE guest_hash = ? AND created_at > ?
          ORDER BY created_at DESC LIMIT 1 OFFSET ?`,
-      )
-      .bind(guestHash, now - WINDOW_MS, LIMITS.guestCommentsPerMinute - 1),
-  ]);
+        )
+        .bind(guestHash, now - WINDOW_MS, LIMITS.guestCommentsPerMinute - 1),
+    );
+  }
+  const [inserted, state, recent] = await db.batch<{
+    active: number;
+    created_at: number;
+  }>(statements);
   if (inserted.results.length === 0) {
     const [target] = state.results;
     if (!target) return null;
     if (!target.active) throw new Conflict("VERSION_DELETED");
-    const oldest = recent.results[0]?.created_at ?? now;
+    const oldest = recent?.results[0]?.created_at ?? now;
     throw new RateLimited(
       Math.max(1, Math.ceil((oldest + WINDOW_MS - now) / 1000)),
     );

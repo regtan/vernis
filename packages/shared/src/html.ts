@@ -6,7 +6,7 @@ type FileErrorCode = Extract<
   ErrorCode,
   "FILE_EMPTY" | "FILE_TOO_LARGE" | "FILE_NOT_HTML"
 >;
-export type HtmlFileResult =
+type HtmlFileResult =
   | { ok: true; html: string }
   | { ok: false; code: FileErrorCode; message: string };
 

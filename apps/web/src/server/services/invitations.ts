@@ -48,7 +48,14 @@ export async function listInvitations(
 ): Promise<InvitationPage> {
   const { where, orderBy, take, page } = pagination(query, invitation, "desc");
   const rows = await db
-    .select()
+    .select({
+      id: invitation.id,
+      codeHint: invitation.codeHint,
+      createdAt: invitation.createdAt,
+      expiresAt: invitation.expiresAt,
+      usedAt: invitation.usedAt,
+      revokedAt: invitation.revokedAt,
+    })
     .from(invitation)
     .where(and(eq(invitation.issuedBy, issuedBy), where))
     .orderBy(...orderBy)

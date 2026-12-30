@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, heading, newAccount, signup, test } from "./fixtures/account";
+import { expectNoHorizontalScroll } from "./fixtures/inspect";
 
 const html = "<!doctype html><title>星空の下で</title><p>本文</p>";
 
@@ -57,11 +58,7 @@ test("アップロード画面は375pxに収まり、アクセシビリティの
   await expect(heading(page, "作品一覧")).toBeVisible();
   await page.goto("/works/new");
   const check = async () => {
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= window.innerWidth,
-      ),
-    ).toBe(true);
+    await expectNoHorizontalScroll(page);
     const axe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();
