@@ -71,6 +71,14 @@ pnpm dev
 pnpm ops invite:create --local
 ```
 
+運営者は、共有URLを指定して作品を非公開にできます。データは消えず、`work:unhide` で元に戻せます。
+
+```sh
+pnpm ops work:hide <共有URL> --local
+```
+
+公開環境に対して実行するときは、`--local` の代わりに `--remote --database <名前> --origin <本体のURL>` を付けます。
+
 ローカルではメールを外部に送りません。送るはずだった内容は、起動中に http://localhost:5173/__dev/mails で確認できます。
 
 ### テスト

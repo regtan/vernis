@@ -1,10 +1,13 @@
 import { spawnSync } from "node:child_process";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
+import local from "../../apps/web/local.json" with { type: "json" };
 
 export interface Target {
   remote: boolean;
   database: string;
+  /** 本体のURL。共有URLが同じ環境のものかを確かめる */
+  origin: string;
   /** SQLを実行し、最初の結果の行を返す。失敗したら例外を出す */
   execute(sql: string): Record<string, unknown>[];
 }
@@ -52,19 +55,25 @@ export function parseTarget(args: string[]) {
       local: { type: "boolean", default: false },
       remote: { type: "boolean", default: false },
       database: { type: "string" },
+      origin: { type: "string" },
     },
   });
-  const { local, remote, database } = values;
-  if (local === remote)
+  const { remote, database, origin } = values;
+  if (values.local === remote)
     throw new Error("--local か --remote のどちらか一方を指定してください");
-  if (remote && !database)
-    throw new Error("--remote では --database <名前> も指定してください");
-  if (local && database)
-    throw new Error("--database は --remote のときだけ指定できます");
+  if (remote && !(database && origin && URL.canParse(origin)))
+    throw new Error(
+      "--remote では --database <名前> と --origin <本体のURL> も指定してください",
+    );
+  if (!remote && (database || origin))
+    throw new Error(
+      "--database と --origin は --remote のときだけ指定できます",
+    );
   const name = database ?? "vernis";
   const target: Target = {
     remote,
     database: name,
+    origin: new URL(origin ?? local.vars.APP_ORIGIN).origin,
     execute: (sql) => execute(remote, name, sql),
   };
   return { target, positionals };
