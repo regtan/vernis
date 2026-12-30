@@ -78,7 +78,12 @@ export default defineConfig({
             },
           }),
         ],
-        test: { name: project, include: workers },
+        test: {
+          name: project,
+          include: workers,
+          // 本体の読み込みは数秒かかる。最初のテストの制限時間に含めない
+          setupFiles: ["apps/web/src/server/test-setup.ts"],
+        },
       },
     ],
     coverage: {
