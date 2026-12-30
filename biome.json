@@ -7,9 +7,16 @@
       "!!**/.wrangler",
       "!!**/.cloudflare",
       "!!spikes",
-      "!!docs"
+      "!!docs",
+      "!!coverage",
+      "!!test-results",
+      "!!playwright-report"
     ]
   },
-  "formatter": { "indentStyle": "space" },
-  "linter": { "enabled": true }
+  "formatter": {
+    "indentStyle": "space"
+  },
+  "linter": {
+    "enabled": true
+  }
 }

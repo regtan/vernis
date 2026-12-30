@@ -1,0 +1,18 @@
+{
+  "name": "vernis-web",
+  "main": "src/server/index.ts",
+  "compatibility_date": "2026-12-17",
+  "vars": {
+    "APP_ORIGIN": "http://localhost:5173",
+    "CONTENT_ORIGIN": "http://localhost:8787"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "vernis",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "WORKS_BUCKET", "bucket_name": "vernis-works" }]
+}

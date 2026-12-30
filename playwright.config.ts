@@ -1,0 +1,36 @@
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { basename } from "node:path";
+import { defineConfig } from "@playwright/test";
+import local from "./apps/web/local.json" with { type: "json" };
+
+function createRunDirectory() {
+  mkdirSync(".wrangler", { recursive: true });
+  const dir = mkdtempSync(".wrangler/e2e-");
+  process.once("exit", () => rmSync(dir, { recursive: true, force: true }));
+  return basename(dir);
+}
+
+const run = createRunDirectory();
+const env = {
+  VERNIS_REGISTRY: `${run}/registry`,
+  VERNIS_STATE: `${run}/state`,
+  WRANGLER_CI_DISABLE_CONFIG_WATCHING: "true",
+  CHOKIDAR_USEPOLLING: "true",
+};
+export default defineConfig({
+  testDir: "e2e",
+  webServer: [
+    {
+      command: "pnpm dev --mode smoke",
+      port: Number(new URL(local.vars.APP_ORIGIN).port),
+      reuseExistingServer: false,
+      env,
+    },
+    {
+      command: "pnpm dev:content --var SMOKE:1",
+      port: Number(new URL(local.vars.CONTENT_ORIGIN).port),
+      reuseExistingServer: false,
+      env,
+    },
+  ],
+});

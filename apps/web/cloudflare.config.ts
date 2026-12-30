@@ -1,5 +1,20 @@
+import local from "./local.json" with { type: "json" };
 import * as entrypoint from "./src/server/index.ts" with { type: "cf-worker" };
 
+const [db] = local.d1_databases;
+const [bucket] = local.r2_buckets;
+
 export default () => ({
-  worker: { name: "vernis-web", compatibilityDate: "2026-12-17", entrypoint },
+  worker: {
+    name: local.name,
+    compatibilityDate: local.compatibility_date,
+    entrypoint,
+    exports: { ContentResolver: { type: "worker" } },
+    env: {
+      APP_ORIGIN: { type: "text", value: local.vars.APP_ORIGIN },
+      CONTENT_ORIGIN: { type: "text", value: local.vars.CONTENT_ORIGIN },
+      [db.binding]: { type: "d1", name: db.database_name, id: db.database_id },
+      [bucket.binding]: { type: "r2", name: bucket.bucket_name },
+    },
+  },
 });

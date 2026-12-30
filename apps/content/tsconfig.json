@@ -4,5 +4,6 @@
     "types": ["@cloudflare/workers-types"],
     "rootDir": "src"
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts"]
 }
