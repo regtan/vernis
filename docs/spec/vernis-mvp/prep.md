@@ -12,8 +12,8 @@
 - [ ] **Cloudflareアカウントの用意** 🔵 *tech-stack.md*
   - https://dash.cloudflare.com/ で作成し、D1とR2を有効にする。公開前にWorkers Paid（月額5ドルから）を契約する。R2の利用には支払い方法の登録が必要になる場合がある
   - 関連要件: REQ-405
-- [ ] **ドメインを2つ用意** 🔵 *PRD S1*
-  - 本体用と作品用。`app.example.com` と `works.example.com` のようなサブドメイン違いではなく、登録ドメインを分ける
+- [ ] **本体用のドメインを1つ用意** 🔵 *PRD S1、オーナー決定 2026-12-30*
+  - Cloudflare Registrarで取得できる。作品配信には `workers.dev` を使うため、作品用の取得は不要。規模が広がったら、作品用の独自ドメインを検討する
   - 関連要件: REQ-401, NFR-106
 - [ ] **メール送信用ドメインの登録** 🔵 *設計時の合意*
   - 本体用ドメインのDNSをCloudflareに置き、Email Service > Email Sending で登録する。DNSの反映に最大24時間かかる場合がある

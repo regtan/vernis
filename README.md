@@ -3,7 +3,7 @@
 AIツールなどで作ったHTMLをアップロードしてURLで共有し、見た人からコメントとリアクションをもらえるWebサービスです。見る人の会員登録は要りません。
 
 > [!NOTE]
-> 要件定義と設計が完了した段階です。実装はこれからで、まだ動作しません。
+> 開発環境と本体・作品配信の骨組みまで用意しています。サービスとしてはまだ動作しません。
 
 ## MVPで作る機能
 
@@ -19,7 +19,7 @@ AIツールなどで作ったHTMLをアップロードしてURLで共有し、�
 
 アップロードされたHTMLは、任意のスクリプトを含む信頼できないコードとして扱います。
 
-- 作品のHTMLは、本体とは登録ドメインから異なる専用ドメインで配信する
+- 作品のHTMLは、本体のサブドメインではない、別のドメインで配信する
 - `sandbox` 付きの `iframe` で表示し、`allow-same-origin` は付けない
 - 作品を配信するWorkerには、認証情報とデータベースへの接続を持たせない
 
@@ -27,16 +27,39 @@ AIツールなどで作ったHTMLをアップロードしてURLで共有し、�
 
 ## 技術スタック
 
-| 領域 | 技術 |
-|---|---|
-| 画面 | React、TanStack Router / Query、Tailwind CSS |
-| API | Hono、Zod |
-| 認証 | Better Auth |
-| データ | Cloudflare D1（Drizzle ORM）、Cloudflare R2 |
-| 実行環境 | Cloudflare Workers |
-| 言語 | TypeScript |
+| 領域     | 技術                                         |
+| -------- | -------------------------------------------- |
+| 画面     | React、TanStack Router / Query、Tailwind CSS |
+| API      | Hono、Zod                                    |
+| 認証     | Better Auth                                  |
+| データ   | Cloudflare D1（Drizzle ORM）、Cloudflare R2  |
+| 実行環境 | Cloudflare Workers                           |
+| 言語     | TypeScript                                   |
 
 バージョンと選定理由は[技術スタック定義](docs/tech-stack.md)を参照してください。
+
+## ローカル開発
+
+Node.js 26 LTS と pnpm 11（11.11.0）を用意し、リポジトリのルートで初回のみ以下を行います。
+
+```sh
+pnpm install --frozen-lockfile
+cp -n apps/web/.dev.vars.example apps/web/.dev.vars
+```
+
+`BETTER_AUTH_SECRET` は現在は空で起動できます。実値は手元の `.dev.vars` にだけ記入してください。
+依存の競合で復元できない場合は、変更元と取り込み先の両方の `package.json` を照合し、宣言を整えてから `pnpm install` でロックファイルを再生成します。差分を確認し、再度 `pnpm install --frozen-lockfile` が通ることを確認してください。
+
+型検査、Biome の検査、ビルドの順に確認してから本体を起動します。整形には `pnpm format` を使います。
+
+```sh
+pnpm typecheck
+pnpm lint
+pnpm build
+pnpm dev
+```
+
+通常は http://localhost:5173/ でタイトルが「Vernis」の空白ページが開きます。終了は Ctrl+C です。作品配信との連携とテスト基盤は今後追加します。
 
 ## ドキュメント
 
