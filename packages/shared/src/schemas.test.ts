@@ -3,9 +3,8 @@ import {
   apiErrorSchema,
   createCommentRequestSchema,
   guestCommentRequestSchema,
-  invitationSchema,
+  invitationPageSchema,
   optionalTitleSchema,
-  pageSchema,
   REACTIONS,
   reactionKeySchema,
   signupRequestSchema,
@@ -72,11 +71,12 @@ test("招待一覧には発行時のコードを含めない", () => {
     expiresAt: "2026-12-31T00:00:00Z",
   };
   expect(
-    pageSchema(invitationSchema).parse({
+    invitationPageSchema.parse({
+      available: 4,
       items: [{ ...invitation, code: "sample" }],
       nextCursor: null,
     }),
-  ).toEqual({ items: [invitation], nextCursor: null });
+  ).toEqual({ items: [invitation], nextCursor: null, available: 4 });
 });
 
 test("リアクションは定義済みの6キーだけを受け付ける", () => {

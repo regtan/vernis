@@ -77,7 +77,7 @@ pnpm ops invite:create --local
 pnpm ops work:hide <共有URL> --local
 ```
 
-公開環境に対して実行するときは、`--local` の代わりに `--remote --database <名前> --origin <本体のURL>` を付けます。
+検証環境では `--local` の代わりに `--remote --env staging`、本番では `--remote --env live` を付けます。D1名と本体URLは `apps/web/environments.json` から取得します。`database.id` が未設定の環境では実行できません。確認時に環境名とD1名を照合してください。
 
 ローカルではメールを外部に送りません。送るはずだった内容は、起動中に http://localhost:5173/__dev/mails で確認できます。
 

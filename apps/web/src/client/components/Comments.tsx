@@ -36,6 +36,7 @@ export function Comments({
         await requestVoid(
           `${commentsPath(shareId)}/${encodeURIComponent(id)}`,
           { method: "DELETE" },
+          204,
         );
         client.setQueryData(
           query.queryKey,

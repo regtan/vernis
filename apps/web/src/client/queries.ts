@@ -49,7 +49,12 @@ export function pageQuery<Item extends z.ZodType>(
   path: `/api/${string}`,
   item: Item,
 ) {
-  const schema = pageSchema(item);
+  return paginatedQuery(path, pageSchema(item));
+}
+
+export function paginatedQuery<
+  Schema extends z.ZodType<{ nextCursor: string | null }>,
+>(path: `/api/${string}`, schema: Schema) {
   return infiniteQueryOptions({
     queryKey: ["api", path, "pages"],
     queryFn: ({ signal, pageParam }) =>

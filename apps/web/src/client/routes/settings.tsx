@@ -61,7 +61,7 @@ function EmailSection({
   emailVerified: boolean;
 }) {
   const client = useQueryClient();
-  const [pending, setPending] = useState<string | null>(null);
+  const [requestedEmail, setRequestedEmail] = useState<string | null>(null);
   const resend = useMutation({
     mutationFn: async () => {
       try {
@@ -113,19 +113,18 @@ function EmailSection({
           </Button>
         </div>
       )}
-      {pending && pending !== email && (
+      {requestedEmail && requestedEmail !== email && (
         <Success>
-          {pending}{" "}
-          の確認待ちです。届いたメールのリンクを開くと切り替わります。それまでは、現在のメールアドレスのままです。
+          {requestedEmail}{" "}
+          に確認メールを送信できる場合は、メールが届きます。リンクを開くまで現在のアドレスは変わりません。届かない場合は、下の欄にアドレスを再入力して「メールアドレスを変更する」を押してください。
         </Success>
       )}
       <Form
         schema={schema}
         submit={async ({ newEmail }) => {
           await requestEmailChange(newEmail);
-          setPending(newEmail.toLowerCase());
+          setRequestedEmail(newEmail.toLowerCase());
         }}
-        onSuccess={(form) => form.reset()}
         submitLabel="メールアドレスを変更する"
         pendingLabel="申請しています"
       >

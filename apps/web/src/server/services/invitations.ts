@@ -1,8 +1,8 @@
 import {
   type Invitation,
+  type InvitationPage,
   type InvitationStatus,
   LIMITS,
-  type Page,
 } from "@vernis/shared";
 import { and, eq } from "drizzle-orm";
 import type { Db } from "../db/client";
@@ -45,7 +45,7 @@ export async function listInvitations(
   db: Db,
   issuedBy: string,
   query: PageQuery,
-): Promise<Page<Invitation>> {
+): Promise<InvitationPage> {
   const { where, orderBy, take, page } = pagination(query, invitation, "desc");
   const rows = await db
     .select()
@@ -55,11 +55,30 @@ export async function listInvitations(
     .limit(take);
   const { items, nextCursor } = page(rows);
   const now = Date.now();
-  return { items: items.map((row) => toInvitation(row, now)), nextCursor };
+  const active = await db.$client
+    .prepare(COUNT_ACTIVE)
+    .bind(...countParams(issuedBy, now))
+    .first<number>("active");
+  if (active === null)
+    throw new Error("招待コードの件数を取得できませんでした");
+  const available = Math.max(0, LIMITS.activeInvitationsPerUser - active);
+  return {
+    available,
+    items: items.map((row) => toInvitation(row, now)),
+    nextCursor,
+  };
 }
 
 // invitationStatus() の unused と同じ条件。?は現在時刻
 const USABLE = "used_at IS NULL AND revoked_at IS NULL AND expires_at > ?";
+
+const COUNT_ACTIVE = `SELECT count(*) AS active FROM invitation
+         WHERE issued_by = ? AND (
+           (${USABLE})
+           OR (used_by IS NULL AND used_at >= ?)
+         )`;
+const countParams = (issuedBy: string, now: number) =>
+  [issuedBy, now, now - CLAIM_MS] as const;
 
 /** 登録の処理中のコードも枠に数え、未使用へ戻っても上限を超えないようにする */
 export async function issueInvitation(
@@ -73,11 +92,7 @@ export async function issueInvitation(
       `INSERT INTO invitation (id, code_hash, code_hint, issued_by, created_at, expires_at)
        SELECT ?, ?, ?, ?, ?, ?
        WHERE (
-         SELECT count(*) FROM invitation
-         WHERE issued_by = ? AND (
-           (${USABLE})
-           OR (used_by IS NULL AND used_at >= ?)
-         )
+         ${COUNT_ACTIVE}
        ) < ?`,
     )
     .bind(
@@ -87,9 +102,7 @@ export async function issueInvitation(
       issuedBy,
       row.createdAt,
       row.expiresAt,
-      issuedBy,
-      now,
-      now - CLAIM_MS,
+      ...countParams(issuedBy, now),
       LIMITS.activeInvitationsPerUser,
     )
     .run();

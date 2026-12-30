@@ -66,10 +66,14 @@ export const renameWork = (id: string, title: string) =>
   request(workPath(id), ownedWorkSchema, { method: "PATCH", body: { title } });
 
 export const deleteVersion = (id: string, versionNo: number) =>
-  requestVoid(`${workPath(id)}/versions/${versionNo}`, { method: "DELETE" });
+  requestVoid(
+    `${workPath(id)}/versions/${versionNo}`,
+    { method: "DELETE" },
+    204,
+  );
 
 export const deleteWork = (id: string) =>
-  requestVoid(workPath(id), { method: "DELETE" });
+  requestVoid(workPath(id), { method: "DELETE" }, 204);
 
 /** ファイルの誤りは、選択欄の近くに表示する */
 export function uploadErrors(error: unknown) {

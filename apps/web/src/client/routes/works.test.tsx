@@ -3,7 +3,9 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import type { OwnedWork } from "@vernis/shared";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { sessionQuery } from "../auth/session";
 import { alice, click, showApp, work } from "../test-app";
+import { worksQuery } from "../works";
 
 beforeEach(() => {
   vi.stubGlobal("scrollTo", vi.fn());
@@ -97,4 +99,39 @@ test("続きの取得に失敗しても先頭を残し、再試行した行を�
   expect(writeText).toHaveBeenCalledWith(second.shareUrl);
   screen.getByRole("link", { name: "夜明け" }).click();
   await waitFor(() => expect(router.state.location.pathname).toBe("/works/w2"));
+});
+
+test("401の後、別の利用者の一覧を待つ間に前の作品を見せない", async () => {
+  let release = (_: Response) => {};
+  const held = new Promise<Response>((resolve) => {
+    release = resolve;
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValueOnce(page([work()]))
+      .mockResolvedValueOnce(
+        Response.json(
+          { error: { code: "UNAUTHENTICATED", message: "x" } },
+          { status: 401 },
+        ),
+      )
+      .mockReturnValue(held),
+  );
+  const { client, router } = showApp("/works", alice);
+  await screen.findByText("星空");
+  await client.invalidateQueries({ queryKey: worksQuery.queryKey });
+  await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
+  client.setQueryData(sessionQuery.queryKey, {
+    user: { ...alice.user, name: "ボブ", email: "bob@example.com" },
+  });
+  await router.navigate({ to: "/works" });
+  await waitFor(() =>
+    expect(client.isFetching({ queryKey: worksQuery.queryKey })).toBe(1),
+  );
+  expect(screen.queryByText("星空")).toBeNull();
+  expect(client.getQueryData(worksQuery.queryKey)).toBeUndefined();
+  release(page([]));
+  await screen.findByText("作品はまだありません。");
 });

@@ -666,44 +666,57 @@ test("成功と失敗のどちらのログにも、秘密や本文を残さな�
 test("TC-17-03 推測されると困る値は、暗号論的な乱数だけから決まる", async () => {
   await env.DB.prepare("UPDATE user SET email_verified = 1").run();
   // 乱数源を差し替えて、出力がその値だけで決まることを確かめる
-  let fill = 0;
+  const random = crypto.getRandomValues.bind(crypto);
+  let seed = 0;
+  let offset = 0;
   const source = vi
     .spyOn(crypto, "getRandomValues")
     .mockImplementation((array) => {
-      fill += 1;
-      return (array as unknown as Uint8Array).fill(fill) as never;
+      if (array instanceof Uint8Array) {
+        if (array.length === 20) array.fill(seed + offset++);
+        else if (array.length === 48) array.fill(seed);
+        else return random(array) as never;
+        return array as never;
+      }
+      return random(array);
     });
   const key = (byte: number) =>
     btoa(String.fromCharCode(...new Array(20).fill(byte)))
       .replaceAll("+", "-")
       .replaceAll("/", "_")
       .replace(/=+$/, "");
-  const keys = Array.from({ length: 50 }, (_, i) => key(i + 1));
-  const created = await createWork(s.owner);
-  const shareId = created.shareUrl.split("/").at(-1);
-  const stored = await env.DB.prepare(
-    "SELECT content_key FROM work_version WHERE work_id = ?",
-  )
-    .bind(created.id)
-    .first<string>("content_key");
-  expect(keys).toContain(shareId);
-  expect(keys).toContain(stored);
-  expect(stored).not.toBe(shareId);
+  for (const byte of [1, 5]) {
+    seed = byte;
+    offset = 0;
+    const created = await createWork(s.owner);
+    const shareId = created.shareUrl.split("/").at(-1);
+    const stored = await env.DB.prepare(
+      "SELECT content_key FROM work_version WHERE work_id = ?",
+    )
+      .bind(created.id)
+      .first<string>("content_key");
+    expect(shareId).toBe(key(byte));
+    expect(stored).toBe(key(byte + 1));
+    expect(stored).not.toBe(shareId);
 
-  const issue = async () =>
-    (
-      await send(INVITATIONS, undefined, { cookie: s.owner, method: "POST" })
-    ).json<CreatedInvitation>();
-  const { code } = await issue();
-  expect(new Set(code.replaceAll("-", "")).size).toBe(1);
-  expect(code.replaceAll("-", "")).toHaveLength(20);
+    const issue = async () =>
+      (
+        await send(INVITATIONS, undefined, { cookie: s.owner, method: "POST" })
+      ).json<CreatedInvitation>();
+    offset = 0;
+    const { code } = await issue();
+    expect(code.replaceAll("-", "")).toBe(String(byte).repeat(20));
+    expect(new Set(code.replaceAll("-", "")).size).toBe(1);
+    expect(code.replaceAll("-", "")).toHaveLength(20);
 
-  await clearMails();
-  await send("/api/auth/request-password-reset", {
-    email: "alice@example.com",
-  });
-  await vi.waitFor(async () => expect(await mails()).toHaveLength(1));
-  const token = (await mails())[0].text.match(/#token=(\S+)/)?.[1] ?? "";
-  expect(token).toMatch(/^([a-zA-Z0-9])\1{23}$/);
+    await clearMails();
+    await send("/api/auth/request-password-reset", {
+      email: "alice@example.com",
+    });
+    await vi.waitFor(async () => expect(await mails()).toHaveLength(1));
+    const token = (await mails())[0].text.match(/#token=(\S+)/)?.[1] ?? "";
+    expect(token).toMatch(/^([a-zA-Z0-9])\1{23}$/);
+    expect(token).toBe(String.fromCharCode(97 + byte).repeat(24));
+  }
   source.mockRestore();
 });

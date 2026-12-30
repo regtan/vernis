@@ -7,7 +7,7 @@ import {
   createdInvitationSchema,
   type Invitation,
   type InvitationStatus,
-  invitationSchema,
+  invitationPageSchema,
   LIMITS,
 } from "@vernis/shared";
 import { useState } from "react";
@@ -17,11 +17,11 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { LoadMore } from "../components/LoadMore";
 import { ErrorNotice, Loading } from "../components/Status";
 import { formatDateTime } from "../format";
-import { pageQuery } from "../queries";
+import { paginatedQuery } from "../queries";
 import { usePageTitle } from "../title";
 
 const PATH = "/api/v1/invitations";
-const listQuery = pageQuery(PATH, invitationSchema);
+const listQuery = paginatedQuery(PATH, invitationPageSchema);
 const statusLabels: Record<InvitationStatus, string> = {
   unused: "未使用",
   used: "使用済み",
@@ -46,14 +46,13 @@ export function Invitations() {
   const [target, setTarget] = useState<Invitation | null>(null);
   const revoke = useMutation({
     mutationFn: ({ id }: Invitation) =>
-      requestVoid(`${PATH}/${id}`, { method: "DELETE" }),
+      requestVoid(`${PATH}/${id}`, { method: "DELETE" }, 204),
     onSuccess: () => setTarget(null),
     onSettled: refresh,
   });
 
   const items = list.data?.pages.flatMap((page) => page.items);
-  const unused = items?.filter(({ status }) => status === "unused").length ?? 0;
-  const full = unused >= LIMITS.activeInvitationsPerUser;
+  const full = list.data?.pages.at(-1)?.available === 0;
   return (
     <div className="mx-auto max-w-2xl space-y-6 py-4 sm:py-8">
       <h1 className="text-2xl font-bold">招待コード</h1>

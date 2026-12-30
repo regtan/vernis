@@ -59,20 +59,11 @@ test("接続先を1つに決められない指定は受け付けない", () => {
     ["--local", "--origin", "https://example.com"],
     ["--local", "--database", "x"],
     ["--unknown"],
+    ["--remote", "--database", "sample", "--origin", "https://example.com"],
+    ["--remote", "--env", "dev"],
+    ["--local", "--env", "live"],
   ])
     expect(() => parseTarget(args)).toThrow();
-  const { target } = parseTarget([
-    "--remote",
-    "--database",
-    "sample",
-    "--origin",
-    "https://example.com/",
-  ]);
-  expect(target).toMatchObject({
-    remote: true,
-    database: "sample",
-    origin: "https://example.com",
-  });
   expect(wranglerArgs(true, "sample", "SELECT 1")).not.toContain("--local");
   expect(wranglerArgs(false, "vernis", "SELECT 1")).not.toContain("--remote");
 });
@@ -83,6 +74,7 @@ test("リモートの確認を断ると書き込まず、コードも表示し�
   ]);
   const target: Target = {
     remote: true,
+    env: "live",
     database: "sample",
     origin: "https://example.com",
     execute,
@@ -96,7 +88,9 @@ test("リモートの確認を断ると書き込まず、コードも表示し�
 
   const confirm = vi.fn(async () => true);
   expect(await createInvite(target, { confirm, print })).toBe(true);
-  expect(confirm).toHaveBeenCalledWith(expect.stringContaining("sample"));
+  expect(confirm).toHaveBeenCalledWith(
+    expect.stringContaining("live の sample"),
+  );
   expect(execute).toHaveBeenCalledOnce();
 });
 
@@ -104,6 +98,7 @@ test("登録に失敗したらコードを表示しない", async () => {
   const print = vi.fn();
   const target: Target = {
     remote: false,
+    env: "local",
     database: "vernis",
     origin: "http://localhost:5173",
     execute: () => [],

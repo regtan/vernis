@@ -16,7 +16,8 @@ import { useFeedRefresh } from "../use-feed-refresh";
 
 export function SharedWork() {
   const { shareId } = useParams({ from: "/w/$shareId" });
-  const { data, error, isPending, refetch } = useQuery(sharedQuery(shareId));
+  const { data, error, isPending, isFetching, isFetchedAfterMount, refetch } =
+    useQuery(sharedQuery(shareId));
   // 表示中に削除や非公開があると、前のデータが残ったまま404になる
   if (error instanceof ApiFailure && error.status === 404)
     return (
@@ -25,7 +26,7 @@ export function SharedWork() {
         description="作品が削除されたか、非公開になったか、URLが間違っている可能性があります。"
       />
     );
-  if (isPending) return <Loading />;
+  if (isPending || (isFetching && !isFetchedAfterMount)) return <Loading />;
   if (!data)
     return <ErrorNotice error={error} onRetry={() => void refetch()} />;
   return <Viewer key={shareId} shareId={shareId} work={data} />;

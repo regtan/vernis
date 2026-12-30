@@ -5,7 +5,6 @@ import {
   heading,
   login,
   newAccount,
-  newContext,
   signup,
   test,
 } from "./fixtures/account";
@@ -22,7 +21,7 @@ const isDelete = (page: Page) =>
 
 test("TC-03-03 TC-07-02 未確認の投稿者が、投稿から削除まで完了できる", async ({
   page: signupPage,
-  browser,
+  newContext,
 }) => {
   const account = newAccount();
   await signup(signupPage, account);
@@ -30,7 +29,7 @@ test("TC-03-03 TC-07-02 未確認の投稿者が、投稿から削除まで完�
   await signupPage.getByRole("button", { name: "ログアウト" }).click();
   await expect(heading(signupPage, "ログイン")).toBeVisible();
 
-  const context = await newContext(browser);
+  const context = await newContext();
   const page = await context.newPage();
   await page.goto("/works");
   await login(page, account);
@@ -79,6 +78,7 @@ test("TC-03-03 TC-07-02 未確認の投稿者が、投稿から削除まで完�
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();
     expect(axe.violations).toEqual([]);
+    expect(axe.incomplete).toEqual([]);
   };
   await check();
   await page.getByRole("button", { name: "v2を削除する" }).click();
@@ -114,5 +114,4 @@ test("TC-03-03 TC-07-02 未確認の投稿者が、投稿から削除まで完�
   await check();
   await page.reload();
   await expect(page.getByText("作品はまだありません。")).toBeVisible();
-  await context.close();
 });

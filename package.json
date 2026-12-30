@@ -11,6 +11,8 @@
     "lint": "biome check .",
     "format": "biome format --write .",
     "build": "pnpm -r build",
+    "build:staging": "node scripts/build-environment.ts staging",
+    "build:live": "node scripts/build-environment.ts live",
     "dev": "sh scripts/dev.sh web",
     "dev:content": "sh scripts/dev.sh content",
     "db:migrate": "sh scripts/dev.sh migrate",

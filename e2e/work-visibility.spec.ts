@@ -13,10 +13,10 @@ import {
 
 test("TC-11-E02 非公開の作品はどの経路でも見られず、解除すると元に戻る", async ({
   page: owner,
-  browser,
+  newContext,
 }) => {
   const work = await publish(owner, versionHtml(1), versionHtml(2));
-  const guest = await openAsGuest(browser, work.url);
+  const guest = await openAsGuest(newContext, work.url);
   await postComment(guest, "感想", "ゲストA");
   await react(guest, "いいね", 0);
   const api = `/api/v1/shared/${work.url.split("/").at(-1)}`;
@@ -52,5 +52,4 @@ test("TC-11-E02 非公開の作品はどの経路でも見られず、解除す�
     "aria-pressed",
     "true",
   );
-  await guest.context().close();
 });

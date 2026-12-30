@@ -1,9 +1,9 @@
-import type { Browser, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import {
   expect,
   heading,
+  type NewContext,
   newAccount,
-  newContext,
   origin,
   signup,
 } from "./account";
@@ -50,8 +50,8 @@ export async function publish(page: Page, ...versions: string[]) {
   return work;
 }
 
-export async function openAsGuest(browser: Browser, url: string) {
-  const context = await newContext(browser);
+export async function openAsGuest(newContext: NewContext, url: string) {
+  const context = await newContext();
   const page = await context.newPage();
   await page.goto(url);
   return page;

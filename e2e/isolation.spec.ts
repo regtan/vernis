@@ -40,7 +40,12 @@ test.beforeAll(async () => {
               if (!window.opener) return "参照なし";
               try { attempt(); return "例外なし" } catch { return "例外" }
             });
-            document.getElementById("r").textContent = "試行済み " + results.join();
+            document.getElementById("r").textContent = "試行済み";
+            for (const result of results) {
+              const item = document.createElement("p");
+              item.textContent = result;
+              document.body.append(item);
+            }
           </script>`
         : "<!doctype html><title>移動先</title>",
     );
@@ -157,9 +162,13 @@ test("作品が開いた別の窓からも、元の画面を動かせない", as
     .click();
   const popup = await opening;
   await expect(popup.getByText("試行済み")).toBeVisible();
+  const results = popup.locator("body > p:not(#r)");
+  await expect(results).toHaveCount(3);
+  const [topMove, parentMove, read] = await results.allTextContents();
+  expect(["参照なし", "例外"]).toContain(read);
   test.info().annotations.push({
     type: "結果",
-    description: (await popup.locator("#r").textContent()) ?? "",
+    description: `最上位の移動 ${topMove}、親の移動 ${parentMove}、親の読み取り ${read}`,
   });
   await page.getByLabel("コメントの本文").fill("画面は残っている");
   await page.getByRole("button", { name: "コメントする" }).click();

@@ -144,3 +144,17 @@ test("作品が消えたら外し、版だけが消えたら最新へ案内す�
   await screen.findByRole("heading", { name: "作品を表示できません" });
   expect(screen.queryByRole("heading", { name: "コメント" })).toBeNull();
 });
+
+test("自動更新を止めても初回のリアクションは届く", async () => {
+  const server = serveWork([comment("1")]);
+  let release = (_: Response) => {};
+  const held = new Promise<Response>((resolve) => {
+    release = resolve;
+  });
+  server.intercept = (_, path) => (path === "/reactions" ? held : undefined);
+  showApp("/w/s1", null);
+  await screen.findByText("本文1");
+  await act(async () => screen.getByRole("checkbox").click());
+  release(Response.json(server.reactions));
+  await screen.findByRole("button", { name: "いいね 2件" });
+});

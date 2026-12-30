@@ -18,12 +18,12 @@ const labels = [
 
 test("TC-14-01 TC-14-02 6種類を付け、もう一度押すと取り消せる", async ({
   page,
-  browser,
+  newContext,
 }) => {
   const work = await publish(page, versionHtml(1));
-  const other = await openAsGuest(browser, work.url);
+  const other = await openAsGuest(newContext, work.url);
   await react(other, "いいね", 0);
-  const guest = await openAsGuest(browser, work.url);
+  const guest = await openAsGuest(newContext, work.url);
   await expect(reaction(guest, "いいね", 1)).toHaveAttribute(
     "aria-pressed",
     "false",
@@ -46,6 +46,4 @@ test("TC-14-01 TC-14-02 6種類を付け、もう一度押すと取り消せる"
     "aria-pressed",
     "true",
   );
-  await other.context().close();
-  await guest.context().close();
 });

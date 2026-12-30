@@ -85,7 +85,7 @@ test("初期値は、共有のタイトル検証を通る長さに切り詰め�
 });
 
 test("細工した長い入力でも、時間がかかりすぎない", () => {
-  const size = 1_000_000;
+  const size = LIMITS.htmlBytes;
   const started = performance.now();
   for (const part of ["<title ", "<title>", "<!--", "<script>", "<a ", "&#"]) {
     const html = part.repeat(size / part.length);
@@ -93,4 +93,22 @@ test("細工した長い入力でも、時間がかかりすぎない", () => {
     suggestTitle(html, "a.html");
   }
   expect(performance.now() - started).toBeLessThan(2_000);
+});
+
+test("コメント内のタグを数えず引用符内の不等号を許す", () => {
+  expect(codeOf("a.htm", bytes("<!-- <p> -->"))).toBe("FILE_NOT_HTML");
+  expect(codeOf("a.htm", bytes('<p title="1 < 2">本文</p>'))).toBe("OK");
+});
+test("属性内の疑似タイトルを読み飛ばす", () => {
+  expect(
+    suggestTitle(
+      `<meta content="<title>説明文</title>"><p title='>'><title>題名</title>`,
+      "a.htm",
+    ),
+  ).toBe("題名");
+});
+test("辞書にない文字参照はそのまま残す", () => {
+  expect(suggestTitle("<title>&constructor;&eacute;</title>", "a.htm")).toBe(
+    "&constructor;&eacute;",
+  );
 });

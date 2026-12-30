@@ -1,4 +1,4 @@
-import { expect, newContext, origin, test } from "./fixtures/account";
+import { expect, origin, test } from "./fixtures/account";
 import {
   comments,
   openAsGuest,
@@ -11,29 +11,27 @@ import {
 
 test("TC-11-02 他の人のコメントとリアクションが、30秒で反映される", async ({
   page,
-  browser,
+  newContext,
 }) => {
   const work = await publish(page, versionHtml(1));
-  const context = await newContext(browser);
+  const context = await newContext();
   const viewer = await context.newPage();
   await viewer.clock.install();
   await viewer.goto(work.url);
   await expect(viewer.getByText("コメントはまだありません。")).toBeVisible();
   await expect(reaction(viewer, "いいね", 0)).toBeVisible();
-  const guest = await openAsGuest(browser, work.url);
+  const guest = await openAsGuest(newContext, work.url);
   await postComment(guest, "新しい感想", "ゲストA");
   await react(guest, "いいね", 0);
   await expect(viewer.getByText("新しい感想")).toHaveCount(0);
   await viewer.clock.fastForward(30_000);
   await expect(viewer.getByText("新しい感想")).toBeVisible();
   await expect(reaction(viewer, "いいね", 1)).toBeVisible();
-  await guest.context().close();
-  await context.close();
 });
 
 test("上の行が消えても、読んでいる行の位置と下書きを保つ", async ({
   page,
-  browser,
+  newContext,
 }) => {
   const work = await publish(page, versionHtml(1));
   const api = `/api/v1/shared/${work.url.split("/").at(-1)}/comments`;
@@ -47,7 +45,7 @@ test("上の行が消えても、読んでいる行の位置と下書きを保�
     expect(response.status()).toBe(201);
     ids.push((await response.json()).id);
   }
-  const context = await newContext(browser);
+  const context = await newContext();
   const viewer = await context.newPage();
   await viewer.clock.install();
   await viewer.goto(work.url);
@@ -69,15 +67,14 @@ test("上の行が消えても、読んでいる行の位置と下書きを保�
   const after = await reading.boundingBox();
   expect(Math.abs((after?.y ?? 0) - (before?.y ?? 0))).toBeLessThan(2);
   await expect(viewer.getByLabel("コメントの本文")).toHaveValue("書きかけ");
-  await context.close();
 });
 
 test("TC-19-E04 閲覧中に作品や版が消えたら、投稿したときに案内する", async ({
   page,
-  browser,
+  newContext,
 }) => {
   const work = await publish(page, versionHtml(1), versionHtml(2));
-  const guest = await openAsGuest(browser, work.url);
+  const guest = await openAsGuest(newContext, work.url);
   await guest.getByLabel("名前", { exact: true }).fill("ゲストA");
   await guest.getByLabel("コメントの本文").fill("感想");
   await work.deleteVersion(2);
@@ -94,5 +91,4 @@ test("TC-19-E04 閲覧中に作品や版が消えたら、投稿したときに�
     guest.getByRole("heading", { name: "作品を表示できません" }),
   ).toBeVisible();
   await expect(guest.locator("iframe")).toHaveCount(0);
-  await guest.context().close();
 });

@@ -98,3 +98,26 @@ test("非公開の作品は、削除に失敗しても非公開のまま残り�
   expect((await remove(id)).status).toBe(204);
   expect(await count("work")).toBe(0);
 });
+
+test("削除済みを含む1001版を分割し、先頭の失敗後も続ける", async () => {
+  const { id } = await createWork(cookie);
+  await env.DB.prepare(`WITH RECURSIVE versions(n) AS (SELECT 2 UNION ALL SELECT n+1 FROM versions WHERE n<1001)
+ INSERT INTO work_version SELECT 'v'||n, ?, n, 'key'||n, 3, 1, 1 FROM versions`)
+    .bind(id)
+    .run();
+  const keys = await contentKeys();
+  const context = createExecutionContext();
+  const remove = vi
+    .fn(async (_keys: string[]) => {})
+    .mockRejectedValueOnce(new Error("障害"));
+  await deleteWork(
+    { DB: env.DB, WORKS_BUCKET: { delete: remove } as unknown as R2Bucket },
+    context,
+    id,
+    userId,
+  );
+  await waitOnExecutionContext(context);
+  const batches = remove.mock.calls.map(([batch]) => batch);
+  expect(batches.map((batch) => batch.length)).toEqual([1000, 1]);
+  expect(batches.flat().sort()).toEqual(keys.sort());
+});

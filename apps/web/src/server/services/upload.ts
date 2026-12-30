@@ -63,10 +63,14 @@ export function randomKey() {
 
 /** 残ったファイルは日次処理が回収するため、失敗しても例外を出さない */
 export async function discardHtml(bucket: R2Bucket, keys: string[]) {
-  try {
-    if (keys.length > 0) await bucket.delete(keys);
-  } catch {
-    logCleanupFailure(keys.length);
+  const batchSize = 1000;
+  for (let start = 0; start < keys.length; start += batchSize) {
+    const batch = keys.slice(start, start + batchSize);
+    try {
+      await bucket.delete(batch);
+    } catch {
+      logCleanupFailure(batch.length);
+    }
   }
 }
 

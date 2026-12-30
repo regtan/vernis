@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { LIMITS } from "@vernis/shared";
 import { useEffect, useRef } from "react";
-import { cancelFeed, commentsQuery, refreshFeed } from "./feedback";
+import { cancelFeed, refreshFeed } from "./feedback";
 import { refreshShared } from "./shared";
 
 /** 表示している間だけ、コメントとリアクションを定期的に取り直す。利用者は止められる */
@@ -11,8 +11,7 @@ export function useFeedRefresh(shareId: string, enabled: boolean) {
   useEffect(() => {
     if (!enabled) {
       paused.current = true;
-      if (client.getQueryData(commentsQuery(shareId).queryKey))
-        cancelFeed(client, shareId);
+      cancelFeed(client, shareId, "pause");
       return;
     }
     let timer: ReturnType<typeof setInterval> | undefined;
@@ -33,8 +32,7 @@ export function useFeedRefresh(shareId: string, enabled: boolean) {
       clearInterval(timer);
       if (document.visibilityState === "hidden") {
         // 最初の取得は止めない。止めると、戻ったときに何も表示できない
-        if (client.getQueryData(commentsQuery(shareId).queryKey))
-          cancelFeed(client, shareId);
+        cancelFeed(client, shareId, "pause");
         return;
       }
       void refresh();

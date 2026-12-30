@@ -10,10 +10,10 @@ import {
 
 test("TC-12-01 TC-12-03 TC-12-04 TC-13-02 ゲストが投稿し、自分のコメントを削除できる", async ({
   page,
-  browser,
+  newContext,
 }) => {
   const work = await publish(page, versionHtml(1));
-  const guest = await openAsGuest(browser, work.url);
+  const guest = await openAsGuest(newContext, work.url);
   await expect(guest.getByText("コメントはまだありません。")).toBeVisible();
   expect(await guest.context().cookies()).toEqual([]);
   await postComment(guest, "1行目\n2行目", "ゲストA");
@@ -31,12 +31,11 @@ test("TC-12-01 TC-12-03 TC-12-04 TC-13-02 ゲストが投稿し、自分のコ�
   await expect(comments(guest).first()).toContainText("ゲストA");
   await expect(guest.getByRole("button", { name: /返信/ })).toHaveCount(0);
 
-  const other = await openAsGuest(browser, work.url);
+  const other = await openAsGuest(newContext, work.url);
   await expect(comments(other)).toHaveCount(2);
   await expect(
     comments(other).getByRole("button", { name: /削除する/ }),
   ).toHaveCount(0);
-  await other.context().close();
 
   const open = comments(guest)
     .first()
@@ -53,15 +52,14 @@ test("TC-12-01 TC-12-03 TC-12-04 TC-13-02 ゲストが投稿し、自分のコ�
   await guest.reload();
   await expect(comments(guest)).toHaveCount(1);
   await expect(comments(guest)).toContainText("次の");
-  await guest.context().close();
 });
 
 test("TC-12-02 TC-13-01 投稿者は表示名で投稿し、他人のコメントも削除できる", async ({
   page,
-  browser,
+  newContext,
 }) => {
   const work = await publish(page, versionHtml(1));
-  const guest = await openAsGuest(browser, work.url);
+  const guest = await openAsGuest(newContext, work.url);
   await postComment(guest, "ゲストの感想", "ゲストA");
   await page.goto(work.url);
   await expect(page.getByLabel("名前", { exact: true })).toHaveCount(0);
@@ -80,15 +78,14 @@ test("TC-12-02 TC-13-01 投稿者は表示名で投稿し、他人のコメン�
   await guest.reload();
   await expect(comments(guest)).toHaveCount(1);
   await expect(comments(guest)).toContainText("投稿者の返事");
-  await guest.context().close();
 });
 
 test("TC-10-01 版を追加、削除しても、コメントは元の版番号で残る", async ({
   page,
-  browser,
+  newContext,
 }) => {
   const work = await publish(page, versionHtml(1));
-  const guest = await openAsGuest(browser, work.url);
+  const guest = await openAsGuest(newContext, work.url);
   await postComment(guest, "v1への感想", "ゲストA");
   await work.addVersion(versionHtml(2));
   await guest.reload();
@@ -101,15 +98,14 @@ test("TC-10-01 版を追加、削除しても、コメントは元の版番号�
   await expect(guest.getByRole("combobox", { name: "版" })).toHaveText(
     "v3（最新）v1",
   );
-  await guest.context().close();
 });
 
 test("TC-19-E03 通信が切れても入力が残り、復旧後にそのまま送れる", async ({
   page,
-  browser,
+  newContext,
 }) => {
   const work = await publish(page, versionHtml(1));
-  const guest = await openAsGuest(browser, work.url);
+  const guest = await openAsGuest(newContext, work.url);
   await expect(guest.getByText("コメントはまだありません。")).toBeVisible();
   await guest.getByLabel("名前", { exact: true }).fill("ゲストA");
   await guest.getByLabel("コメントの本文").fill("感想");
@@ -122,15 +118,14 @@ test("TC-19-E03 通信が切れても入力が残り、復旧後にそのまま�
   await submit.click();
   await expect(guest.getByText("コメントを投稿しました")).toBeVisible();
   await expect(comments(guest)).toHaveCount(1);
-  await guest.context().close();
 });
 
 test("作品ページは375pxに収まり、アクセシビリティの違反がない", async ({
   page,
-  browser,
+  newContext,
 }) => {
   const work = await publish(page, versionHtml(1), versionHtml(2));
-  const guest = await openAsGuest(browser, work.url);
+  const guest = await openAsGuest(newContext, work.url);
   await guest.setViewportSize({ width: 375, height: 700 });
   await postComment(guest, "長".repeat(300), "a".repeat(30));
   await guest.getByRole("combobox", { name: "版" }).selectOption("1");
@@ -145,5 +140,5 @@ test("作品ページは375pxに収まり、アクセシビリティの違反が
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
   expect(axe.violations).toEqual([]);
-  await guest.context().close();
+  expect(axe.incomplete).toEqual([]);
 });

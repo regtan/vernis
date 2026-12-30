@@ -31,7 +31,7 @@ test("すべての失敗を、日本語の案内に変える", () => {
 test("サーバーの障害と通信の切断を、認証でも独自APIでも区別する", async () => {
   for (const run of [
     () => authPost("/sign-out"),
-    () => requestVoid("/api/v1/x", { method: "POST" }),
+    () => requestVoid("/api/v1/x", { method: "POST" }, 201),
   ]) {
     reply(api("INTERNAL_ERROR"), 500);
     expect(await shown(run)).toBe(

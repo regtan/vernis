@@ -26,7 +26,7 @@ export function Signup() {
       <Form
         schema={signupRequestSchema}
         submit={(body) =>
-          requestVoid("/api/v1/signup", { method: "POST", body })
+          requestVoid("/api/v1/signup", { method: "POST", body }, 201)
         }
         onSuccess={async () => {
           await refreshSession(client);

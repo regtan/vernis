@@ -8,11 +8,12 @@ import {
   Outlet,
   type RouterHistory,
 } from "@tanstack/react-router";
-import { requireGuest, requireSession } from "./auth/session";
+import { forgetSession, requireGuest, requireSession } from "./auth/session";
 import { parseLinkSearch } from "./auth/verification";
 import { Layout } from "./components/Layout";
 import { ErrorNotice, Loading, NotFound } from "./components/Status";
 import { VerificationNotice } from "./components/VerificationNotice";
+import { createQueryClient } from "./queries";
 
 export const rootRoute = createRootRouteWithContext<{
   queryClient: QueryClient;
@@ -134,6 +135,7 @@ export function routerOptions<Tree extends AnyRoute>(
   history?: RouterHistory,
 ) {
   return {
+    caseSensitive: true,
     routeTree: tree,
     history,
     context: { queryClient },
@@ -151,6 +153,15 @@ export function createAppRouter(
   history?: RouterHistory,
 ) {
   return createRouter(routerOptions(routeTree, queryClient, history));
+}
+
+export function createApp(history?: RouterHistory) {
+  const client = createQueryClient(async () => {
+    await forgetSession(client);
+    await router.invalidate();
+  });
+  const router = createAppRouter(client, history);
+  return { client, router };
 }
 
 declare module "@tanstack/react-router" {

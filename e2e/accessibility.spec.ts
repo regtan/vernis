@@ -21,18 +21,7 @@ import {
 
 test.use({ viewport: { width: 375, height: 700 } });
 
-const pending: Awaited<ReturnType<typeof inspect>> = [];
-const visit = async (page: Page, name: string, inputs?: string[]) => {
-  pending.push(...(await inspect(page, name, inputs)));
-};
-test.afterEach(() => {
-  // 自動検査で判定できなかった箇所は、手動確認表で確かめる
-  for (const { name, id, targets } of pending.splice(0))
-    test.info().annotations.push({
-      type: "手動確認",
-      description: `${name} / ${id} / ${targets.join(", ")}`,
-    });
-});
+const visit = inspect;
 const submit = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true }).click();
 const alert = (page: Page) => page.getByRole("main").getByRole("alert");
@@ -229,10 +218,10 @@ test("TC-18-03 TC-18-04 投稿者の画面に、違反と日本語以外の案�
 
 test("TC-18-01 TC-18-04 共有ページを幅375pxで見て、反応を残せる", async ({
   page: owner,
-  browser,
+  newContext,
 }) => {
   const work = await publish(owner, versionHtml(1), versionHtml(2));
-  const guest = await openAsGuest(browser, work.url);
+  const guest = await openAsGuest(newContext, work.url);
   await guest.setViewportSize({ width: 375, height: 700 });
   await expect(workFrame(guest).getByText("版の目印2。")).toBeVisible();
   await expect(guest.getByText("コメントはまだありません。")).toBeVisible();
@@ -269,7 +258,6 @@ test("TC-18-01 TC-18-04 共有ページを幅375pxで見て、反応を残せる
   await guest.goto("/w/unknown");
   await expect(heading(guest, "作品を表示できません")).toBeVisible();
   await visit(guest, "共有（404）");
-  await guest.context().close();
 });
 
 /** Tabだけで移動し、目に見えるフォーカスがあることを確かめる */

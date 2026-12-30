@@ -20,7 +20,11 @@ const row = (codeHint: string, status: InvitationStatus): Invitation => ({
   expiresAt: "2026-12-31T00:00:00.000Z",
 });
 const page = (items: Invitation[]) =>
-  Response.json({ items, nextCursor: null });
+  Response.json({
+    items,
+    nextCursor: null,
+    available: 5 - items.filter((item) => item.status === "unused").length,
+  });
 const button = (name: string) =>
   screen.getByRole<HTMLButtonElement>("button", { name });
 
@@ -98,4 +102,20 @@ test("発行したコードを、閉じた後のキャッシュに残さない",
     ...client.getMutationCache().getAll(),
   ].map(({ state }) => state.data);
   expect(JSON.stringify(cached)).not.toContain(code);
+});
+
+test("最初のページに未使用が1件でも残り枠がなければ発行できない", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () =>
+      Response.json({
+        items: [row("AAAA", "unused")],
+        nextCursor: "next",
+        available: 0,
+      }),
+    ),
+  );
+  showApp("/invitations", alice);
+  await screen.findByText(/上限に達しています/);
+  expect(button("招待コードを発行する").disabled).toBe(true);
 });

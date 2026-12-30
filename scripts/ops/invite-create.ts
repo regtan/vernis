@@ -6,7 +6,7 @@ export async function createInvite(target: Target, io: Io) {
   if (
     target.remote &&
     !(await io.confirm(
-      `リモートの ${target.database} に招待コードを登録します。よろしいですか?`,
+      `${target.env} の ${target.database} に招待コードを登録します。よろしいですか?`,
     ))
   ) {
     io.print("中止しました。何も書き込んでいません。");

@@ -3,7 +3,6 @@ import {
   heading,
   login,
   newAccount,
-  newContext,
   signup,
   test,
 } from "./fixtures/account";
@@ -12,7 +11,7 @@ import { ops } from "./fixtures/ops";
 
 test("運営者の発行から、仲間の登録、再設定後のログインまで通る", async ({
   page,
-  browser,
+  newContext,
 }) => {
   test.setTimeout(60_000);
   const output = ops("invite:create", "--local");
@@ -34,7 +33,7 @@ test("運営者の発行から、仲間の登録、再設定後のログイン�
     .getByRole("region", { name: "発行した招待コード" })
     .locator("code")
     .textContent();
-  const friendContext = await newContext(browser);
+  const friendContext = await newContext();
   const friend = await friendContext.newPage();
   const bob = newAccount();
   await signup(friend, bob, invitation ?? "");
@@ -63,5 +62,4 @@ test("運営者の発行から、仲間の登録、再設定後のログイン�
 
   await friend.goto("/works");
   await expect(heading(friend, "作品一覧")).toBeVisible();
-  await friendContext.close();
 });

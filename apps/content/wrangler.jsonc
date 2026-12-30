@@ -2,13 +2,78 @@
   "name": "vernis-content",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-17",
-  "vars": { "APP_ORIGIN": "http://localhost:5173" },
-  "r2_buckets": [{ "binding": "WORKS_BUCKET", "bucket_name": "vernis-works" }],
+  "vars": {
+    "APP_ORIGIN": "http://localhost:5173"
+  },
+  "r2_buckets": [
+    {
+      "binding": "WORKS_BUCKET",
+      "bucket_name": "vernis-works"
+    }
+  ],
   "services": [
     {
       "binding": "CONTENT_RESOLVER",
       "service": "vernis-web",
       "entrypoint": "ContentResolver"
     }
-  ]
+  ],
+  "env": {
+    "staging": {
+      "name": "vernis-content-staging",
+      "workers_dev": true,
+      "preview_urls": false,
+      "observability": {
+        "enabled": true,
+        "logs": {
+          "enabled": true,
+          "invocation_logs": false
+        }
+      },
+      "vars": {
+        "APP_ORIGIN": "https://staging.vernis.cc"
+      },
+      "r2_buckets": [
+        {
+          "binding": "WORKS_BUCKET",
+          "bucket_name": "vernis-works-staging"
+        }
+      ],
+      "services": [
+        {
+          "binding": "CONTENT_RESOLVER",
+          "service": "vernis-web-staging",
+          "entrypoint": "ContentResolver"
+        }
+      ]
+    },
+    "live": {
+      "name": "vernis-content-live",
+      "workers_dev": true,
+      "preview_urls": false,
+      "observability": {
+        "enabled": true,
+        "logs": {
+          "enabled": true,
+          "invocation_logs": false
+        }
+      },
+      "vars": {
+        "APP_ORIGIN": "https://vernis.cc"
+      },
+      "r2_buckets": [
+        {
+          "binding": "WORKS_BUCKET",
+          "bucket_name": "vernis-works-live"
+        }
+      ],
+      "services": [
+        {
+          "binding": "CONTENT_RESOLVER",
+          "service": "vernis-web-live",
+          "entrypoint": "ContentResolver"
+        }
+      ]
+    }
+  }
 }
