@@ -1,0 +1,69 @@
+import type { ApiError, ErrorCode } from "@vernis/shared";
+import type { Context } from "hono";
+import { HTTPException } from "hono/http-exception";
+import { z } from "zod";
+import { logError } from "./logger";
+
+type ConflictCode = Extract<
+  ErrorCode,
+  | "INVITATION_LIMIT"
+  | "USERNAME_TAKEN"
+  | "EMAIL_TAKEN"
+  | "VERSION_LIMIT"
+  | "LAST_VERSION"
+  | "VERSION_DELETED"
+>;
+export class Conflict extends Error {
+  constructor(readonly code: ConflictCode) {
+    super();
+  }
+}
+export class RateLimited extends Error {
+  constructor(readonly seconds: number) {
+    super();
+  }
+}
+export function failure(
+  c: Context,
+  status: 400 | 403 | 404 | 409 | 429 | 500,
+  code: ErrorCode,
+  message: string,
+  fields?: Record<string, string>,
+) {
+  logError(c, status, code);
+  return c.json(
+    { error: { code, message, fields } } satisfies ApiError,
+    status,
+  );
+}
+export function handleError(error: Error, c: Context) {
+  if (error instanceof z.ZodError) {
+    const fields: Record<string, string> = Object.create(null);
+    for (const issue of error.issues) {
+      const key = issue.path.join(".") || "_root";
+      fields[key] ??= "入力内容を確認してください";
+    }
+    return failure(
+      c,
+      400,
+      "VALIDATION_ERROR",
+      "入力内容に誤りがあります",
+      fields,
+    );
+  }
+  // 壊れたJSONなど、本文を読めないときにHonoが投げる
+  if (error instanceof HTTPException && error.status === 400)
+    return failure(c, 400, "VALIDATION_ERROR", "入力内容に誤りがあります");
+  if (error instanceof Conflict)
+    return failure(c, 409, error.code, "現在の状態では操作できません");
+  if (error instanceof RateLimited) {
+    c.header("Retry-After", String(error.seconds));
+    return failure(
+      c,
+      429,
+      "RATE_LIMITED",
+      "しばらく待ってから再度お試しください",
+    );
+  }
+  return failure(c, 500, "INTERNAL_ERROR", "処理中にエラーが発生しました");
+}

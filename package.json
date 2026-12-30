@@ -1,0 +1,32 @@
+{
+  "name": "vernis",
+  "private": true,
+  "packageManager": "pnpm@11.11.0",
+  "engines": {
+    "node": "26.x",
+    "pnpm": "11.x"
+  },
+  "scripts": {
+    "typecheck": "pnpm -r typecheck && tsc -p tsconfig.test.json",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "build": "pnpm -r build",
+    "dev": "sh scripts/dev.sh web",
+    "dev:content": "sh scripts/dev.sh content",
+    "test": "WRANGLER_LOG_PATH=.wrangler/logs vitest run",
+    "test:coverage": "WRANGLER_LOG_PATH=.wrangler/logs vitest run --coverage",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "~4.14.1",
+    "@biomejs/biome": "~2.6.0",
+    "@cloudflare/vitest-pool-workers": "~0.23.0",
+    "@playwright/test": "~1.66.1",
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-istanbul": "~4.1.12",
+    "typescript": "7.1.2",
+    "vitest": "~4.1.12",
+    "wrangler": "4.177.0"
+  },
+  "type": "module"
+}

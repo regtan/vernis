@@ -1,0 +1,27 @@
+{
+  "files": {
+    "includes": [
+      "**",
+      "!!**/node_modules",
+      "!!**/dist",
+      "!!**/.wrangler",
+      "!!**/.cloudflare",
+      "!!spikes",
+      "!!docs",
+      "!!coverage",
+      "!!test-results",
+      "!!playwright-report"
+    ]
+  },
+  "formatter": {
+    "indentStyle": "space"
+  },
+  "linter": {
+    "enabled": true
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  }
+}

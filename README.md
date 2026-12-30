@@ -3,7 +3,7 @@
 AIツールなどで作ったHTMLをアップロードしてURLで共有し、見た人からコメントとリアクションをもらえるWebサービスです。見る人の会員登録は要りません。
 
 > [!NOTE]
-> 要件定義と設計が完了した段階です。実装はこれからで、まだ動作しません。
+> 開発環境と本体・作品配信の骨組みまで用意しています。サービスとしてはまだ動作しません。
 
 ## MVPで作る機能
 
@@ -19,7 +19,7 @@ AIツールなどで作ったHTMLをアップロードしてURLで共有し、�
 
 アップロードされたHTMLは、任意のスクリプトを含む信頼できないコードとして扱います。
 
-- 作品のHTMLは、本体とは登録ドメインから異なる専用ドメインで配信する
+- 作品のHTMLは、本体のサブドメインではない、別のドメインで配信する
 - `sandbox` 付きの `iframe` で表示し、`allow-same-origin` は付けない
 - 作品を配信するWorkerには、認証情報とデータベースへの接続を持たせない
 
@@ -27,16 +27,47 @@ AIツールなどで作ったHTMLをアップロードしてURLで共有し、�
 
 ## 技術スタック
 
-| 領域 | 技術 |
-|---|---|
-| 画面 | React、TanStack Router / Query、Tailwind CSS |
-| API | Hono、Zod |
-| 認証 | Better Auth |
-| データ | Cloudflare D1（Drizzle ORM）、Cloudflare R2 |
-| 実行環境 | Cloudflare Workers |
-| 言語 | TypeScript |
+| 領域     | 技術                                         |
+| -------- | -------------------------------------------- |
+| 画面     | React、TanStack Router / Query、Tailwind CSS |
+| API      | Hono、Zod                                    |
+| 認証     | Better Auth                                  |
+| データ   | Cloudflare D1（Drizzle ORM）、Cloudflare R2  |
+| 実行環境 | Cloudflare Workers                           |
+| 言語     | TypeScript                                   |
 
 バージョンと選定理由は[技術スタック定義](docs/tech-stack.md)を参照してください。
+
+## ローカル開発
+
+Node.js 26 LTS と pnpm 11（11.11.0）を用意し、リポジトリのルートで初回のみ以下を行います。
+
+```sh
+pnpm install --frozen-lockfile
+cp -n apps/web/.dev.vars.example apps/web/.dev.vars
+```
+
+`BETTER_AUTH_SECRET` は現在は空で起動できます。実値は手元の `.dev.vars` にだけ記入してください。
+依存の競合で復元できない場合は、変更元と取り込み先の両方の `package.json` を照合し、宣言を整えてから `pnpm install` でロックファイルを再生成します。差分を確認し、再度 `pnpm install --frozen-lockfile` が通ることを確認してください。
+
+型検査、Biome の検査、ビルドの順に確認してから本体を起動します。整形には `pnpm format` を使います。
+
+```sh
+pnpm typecheck
+pnpm lint
+pnpm build
+pnpm dev
+```
+
+本体の http://localhost:5173/ が起動したら、別の端末でルートから `pnpm dev:content` を起動します。作品配信は http://localhost:8787/ で待ち受けます。通常起動時は本体の空白ページと配信側の404が正常です。終了は両端末で Ctrl+C です。
+
+本体の `cloudflare.config.ts` と Workers テストは `apps/web/local.json` の設定を共有します。D1 のローカル操作にも `--config apps/web/local.json --local --persist-to .wrangler/state` を指定します。配信側は同じ保存先の R2 と本体の ContentResolver だけを使います。認証情報は本体にのみ設定してください。
+
+### テスト
+
+- `pnpm test` で単体試験と Workers 結合試験を実行します。通常は `*.test.ts`、Workers 用はアプリの src 内に `*.workers.test.ts` を置きます。`apps/content/src/bindings.test.ts` も Workers で動きます。
+- `pnpm test:coverage` は両アプリと共有コードの行カバレッジが合計80%未満なら失敗します。HTMLレポートは `coverage/` に出ます。
+- 初回は `pnpm exec playwright install chromium --only-shell` でブラウザを準備します。両ポートを空けて `pnpm test:e2e` を実行すると、本体、作品配信の順に起動します。疎通確認用の経路はテスト時だけ有効になり、D1・R2と接続情報は実行ごとに分け、終了時に `.wrangler/e2e-*` の該当ディレクトリを削除します。
 
 ## ドキュメント
 

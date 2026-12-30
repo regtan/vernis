@@ -1,0 +1,9 @@
+{
+  "extends": "../../../../tsconfig.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "types": ["@cloudflare/workers-types"]
+  },
+  "exclude": ["db/schema.test.ts"],
+  "include": [".", "../../cloudflare.config.ts"]
+}

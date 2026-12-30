@@ -3,3 +3,11 @@ node_modules/
 .dev.vars*
 .env*
 .pnpm-store/
+!apps/web/.dev.vars.example
+dist/
+.vite/
+*.tsbuildinfo
+.cloudflare/
+coverage/
+test-results/
+playwright-report/

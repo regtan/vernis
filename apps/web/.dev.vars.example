@@ -1,0 +1,4 @@
+APP_ORIGIN=http://localhost:5173
+CONTENT_ORIGIN=http://localhost:8787
+MAIL_FROM=noreply@example.com
+BETTER_AUTH_SECRET=

@@ -1,0 +1,13 @@
+{
+  "name": "@vernis/shared",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "zod": "~4.6.0"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "build": "tsc --noEmit false --outDir dist"
+  }
+}

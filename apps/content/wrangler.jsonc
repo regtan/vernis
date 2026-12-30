@@ -1,0 +1,13 @@
+{
+  "name": "vernis-content",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "r2_buckets": [{ "binding": "WORKS_BUCKET", "bucket_name": "vernis-works" }],
+  "services": [
+    {
+      "binding": "CONTENT_RESOLVER",
+      "service": "vernis-web",
+      "entrypoint": "ContentResolver"
+    }
+  ]
+}
