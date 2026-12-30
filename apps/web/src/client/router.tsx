@@ -96,6 +96,14 @@ const newWorkRoute = createRoute({
   path: "/works/new",
   component: lazyRouteComponent(() => import("./routes/works-new"), "NewWork"),
 });
+const workDetailRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: "/works/$id",
+  component: lazyRouteComponent(
+    () => import("./routes/work-detail"),
+    "WorkDetail",
+  ),
+});
 
 const routeTree = rootRoute.addChildren([
   indexRoute,
@@ -105,6 +113,7 @@ const routeTree = rootRoute.addChildren([
   protectedRoute.addChildren([
     worksRoute,
     newWorkRoute,
+    workDetailRoute,
     invitationsRoute,
     settingsRoute,
   ]),

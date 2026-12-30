@@ -3,7 +3,7 @@
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import type { OwnedWorkDetail } from "@vernis/shared";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { alice, click, fill, showApp } from "../test-app";
+import { alice, click, fill, showApp, work } from "../test-app";
 
 beforeEach(() => {
   vi.stubGlobal("scrollTo", vi.fn());
@@ -12,16 +12,8 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
-const work: OwnedWorkDetail = {
-  id: "w1",
-  shareUrl: "http://localhost:5173/w/share",
-  title: "星空",
-  latestVersionNo: 1,
-  commentCount: 0,
-  reactionCount: 0,
-  hidden: false,
-  createdAt: "2026-12-01T00:00:00.000Z",
-  updatedAt: "2026-12-01T00:00:00.000Z",
+const created: OwnedWorkDetail = {
+  ...work(),
   versions: [
     {
       versionNo: 1,
@@ -109,7 +101,7 @@ test("送信中は変更も再送もできず、失敗しても入力が残る",
     .fn()
     .mockReturnValueOnce(first.promise)
     .mockRejectedValueOnce(new TypeError("raw"))
-    .mockResolvedValueOnce(Response.json(work, { status: 201 }));
+    .mockResolvedValueOnce(Response.json(created, { status: 201 }));
   vi.stubGlobal("fetch", fetch);
   showApp("/works/new", alice);
   await chooseHtml("<title>星空</title>");
@@ -141,19 +133,19 @@ test("送信中は変更も再送もできず、失敗しても入力が残る",
   const done = await screen.findByRole("heading", { level: 2 });
   expect(done.textContent).toBe("「星空」を投稿しました");
   expect(document.activeElement).toBe(done);
-  screen.getByText(work.shareUrl);
+  screen.getByText(created.shareUrl);
 });
 
 test("コピーに失敗したら、URLを選択した状態で見せる", async () => {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => Response.json(work, { status: 201 })),
+    vi.fn(async () => Response.json(created, { status: 201 })),
   );
   showApp("/works/new", alice);
   await chooseHtml("<title>星空</title>");
   click("投稿する");
-  await screen.findByText(work.shareUrl);
+  await screen.findByText(created.shareUrl);
   click("「星空」のURLをコピーする");
   await screen.findByText(/コピーできませんでした/);
-  expect(window.getSelection()?.toString()).toBe(work.shareUrl);
+  expect(window.getSelection()?.toString()).toBe(created.shareUrl);
 });

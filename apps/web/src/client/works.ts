@@ -1,5 +1,9 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { type OwnedWorkDetail, ownedWorkDetailSchema } from "@vernis/shared";
+import {
+  type OwnedWorkDetail,
+  ownedWorkDetailSchema,
+  ownedWorkSchema,
+} from "@vernis/shared";
 import {
   ApiFailure,
   ConnectionFailure,
@@ -7,8 +11,10 @@ import {
   UncertainFailure,
 } from "./api";
 import { errorMessage, fieldErrors } from "./messages";
+import { pageQuery } from "./queries";
 
 export const WORKS = "/api/v1/works";
+export const worksQuery = pageQuery(WORKS, ownedWorkSchema);
 
 /** 一覧と、すべての詳細を取得し直す */
 export const refreshWorks = (client: QueryClient) =>
