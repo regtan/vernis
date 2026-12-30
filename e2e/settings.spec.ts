@@ -32,13 +32,27 @@ test("TC-01-02 TC-03-03 TC-04-02 TC-04-03 未確認から確認、アドレス�
   await expect(page.getByText("確認済み", { exact: true })).toBeVisible();
 
   const next = `new-${account.email}`;
+  const current = page.getByLabel("現在のパスワード（メールアドレス変更用）");
   await page.getByLabel("新しいメールアドレス").fill(next);
+  await current.fill("wrong-password");
+  await page.getByRole("button", { name: "メールアドレスを変更する" }).click();
+  await expect(current).toHaveAccessibleDescription(
+    "現在のパスワードが違います。",
+  );
+  await expect(page.getByText(account.email, { exact: true })).toBeVisible();
+  await page.reload();
+  expect((await mails.all()).some((mail) => mail.to === next)).toBe(false);
+  await expect(page.getByText(account.email, { exact: true })).toBeVisible();
+  await page.getByLabel("新しいメールアドレス").fill(next);
+  await current.fill(PASSWORD);
   await page.getByRole("button", { name: "メールアドレスを変更する" }).click();
   await expect(
     page
       .getByRole("status")
       .filter({ hasText: `${next} に確認メールを送信できる場合` }),
   ).toBeVisible();
+  await expect(current).toHaveValue("");
+  await expect(page.getByLabel("新しいメールアドレス")).toHaveValue(next);
   const link = await mails.link(next, "change");
   await page.goto(link.replace("token=", "token=broken"));
   await expect(page.getByRole("alert")).toContainText("確認できませんでした");
@@ -64,7 +78,7 @@ test("TC-04-01 TC-04-E01 現在のパスワードが正しいときだけ変更�
   await login(other, account);
   await expect(heading(other, "作品一覧")).toBeVisible();
   const change = async (current: string) => {
-    await page.getByLabel("現在のパスワード").fill(current);
+    await page.getByLabel("現在のパスワード（パスワード変更用）").fill(current);
     await page.getByLabel("新しいパスワード").fill("another-password");
     await page.getByRole("button", { name: "パスワードを変更する" }).click();
   };
@@ -76,7 +90,9 @@ test("TC-04-01 TC-04-E01 現在のパスワードが正しいときだけ変更�
   await expect(page.getByRole("status")).toHaveText(
     "パスワードを変更しました。ほかの端末からログアウトしました。",
   );
-  await expect(page.getByLabel("現在のパスワード")).toHaveValue("");
+  await expect(
+    page.getByLabel("現在のパスワード（パスワード変更用）"),
+  ).toHaveValue("");
   await other.reload();
   await expect(heading(other, "ログイン")).toBeVisible();
   await page.reload();

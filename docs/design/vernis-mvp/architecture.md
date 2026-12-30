@@ -71,6 +71,8 @@ flowchart LR
 | `advanced.backgroundTasks` | `waitUntil` | 応答時間からメールアドレスの登録有無を推測されにくくする |
 | Drizzleアダプターの `transaction` | 無効 | D1が対話型トランザクションに対応しないため |
 
+`/change-email` の標準処理は現在のパスワードを検証しないため、`hooks.before` で本文から `currentPassword` を取り除き、セッションを確認する。長さと型を検証してから、`internalAdapter.findCredentialAccount` で本人のハッシュを取得し、`ctx.context.password.verify` で照合する。パスワードはログにも応答にも含めない。照合後の宛先確認と送信は標準処理に任せる（REQ-008）。
+
 `sendResetPassword` の処理では、メールアドレスが未確認なら送信せずに終了する（REQ-112）。画面には、確認済みのアドレスにだけ届くことを常に表示する。
 
 ### 招待コード 🔵

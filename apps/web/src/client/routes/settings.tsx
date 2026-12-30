@@ -74,6 +74,7 @@ function EmailSection({
     },
   });
   const schema = z.object({
+    currentPassword: passwordForm.shape.currentPassword,
     newEmail: emailField.refine(
       (value) => value.toLowerCase() !== email,
       "現在と同じメールアドレスです",
@@ -121,21 +122,35 @@ function EmailSection({
       )}
       <Form
         schema={schema}
-        submit={async ({ newEmail }) => {
-          await requestEmailChange(newEmail);
+        submit={async ({ newEmail, currentPassword }) => {
+          await requestEmailChange(newEmail, currentPassword);
           setRequestedEmail(newEmail.toLowerCase());
+        }}
+        toFieldErrors={passwordErrors}
+        onSuccess={(form) => {
+          const password = form.elements.namedItem("currentPassword");
+          if (password instanceof HTMLInputElement) password.value = "";
         }}
         submitLabel="メールアドレスを変更する"
         pendingLabel="申請しています"
       >
         {(errors) => (
-          <Field
-            label="新しいメールアドレス"
-            name="newEmail"
-            type="email"
-            autoComplete="email"
-            error={errors.newEmail}
-          />
+          <>
+            <Field
+              label="新しいメールアドレス"
+              name="newEmail"
+              type="email"
+              autoComplete="email"
+              error={errors.newEmail}
+            />
+            <Field
+              label="現在のパスワード（メールアドレス変更用）"
+              name="currentPassword"
+              type="password"
+              autoComplete="current-password"
+              error={errors.currentPassword}
+            />
+          </>
         )}
       </Form>
     </section>
@@ -174,7 +189,7 @@ function PasswordSection() {
         {(errors) => (
           <>
             <Field
-              label="現在のパスワード"
+              label="現在のパスワード（パスワード変更用）"
               name="currentPassword"
               type="password"
               autoComplete="current-password"

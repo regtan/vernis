@@ -206,9 +206,11 @@ test("TC-18-03 TC-18-04 投稿者の画面に、違反と日本語以外の案�
   await visit(page, "設定", known);
   await submit(page, "メールアドレスを変更する");
   await submit(page, "パスワードを変更する");
-  await expect(page.locator('[aria-invalid="true"]')).toHaveCount(3);
+  await expect(page.locator('[aria-invalid="true"]')).toHaveCount(4);
   await visit(page, "設定（入力エラー）", known);
-  await page.getByLabel("現在のパスワード").fill("wrong-password");
+  await page
+    .getByLabel("現在のパスワード（パスワード変更用）")
+    .fill("wrong-password");
   await page.getByLabel("新しいパスワード").fill(PASSWORD);
   await failOnce(page, "/api/auth/change-password", () =>
     submit(page, "パスワードを変更する"),

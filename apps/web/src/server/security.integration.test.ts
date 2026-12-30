@@ -435,8 +435,14 @@ const authOperations: AuthOperation[] = [
   },
   {
     path: "/change-email",
-    body: () => ({ newEmail: "new@example.com" }),
+    body: () => ({ currentPassword: PASSWORD, newEmail: "new@example.com" }),
     rejected: [
+      [
+        "別人のパスワード",
+        () => s.other,
+        { currentPassword: PASSWORD, newEmail: "new@example.com" },
+        400,
+      ],
       ["セッションなし", () => "", { newEmail: "new@example.com" }, 401],
     ],
   },
@@ -507,7 +513,10 @@ test("本人の操作は、対象のアカウントだけを変える", async ()
         newPassword: "new-password-1",
       },
     ],
-    ["/change-email", { newEmail: "new@example.com" }],
+    [
+      "/change-email",
+      { currentPassword: "new-password-1", newEmail: "new@example.com" },
+    ],
     ["/sign-out", {}],
   ] as const) {
     const response = await request(

@@ -6,8 +6,8 @@ const callbackURL = "/settings?verified=1";
 
 export const sendVerification = (email: string) =>
   authPost("/send-verification-email", { email, callbackURL });
-export const requestEmailChange = (newEmail: string) =>
-  authPost("/change-email", { newEmail, callbackURL });
+export const requestEmailChange = (newEmail: string, currentPassword: string) =>
+  authPost("/change-email", { newEmail, currentPassword, callbackURL });
 
 type LinkResult = "verified" | "failed";
 interface LinkSearch {

@@ -57,6 +57,8 @@
 | POST `/api/auth/send-verification-email` | 確認メールの再送 | REQ-008 |
 | GET `/api/auth/verify-email` | 確認リンク | REQ-005 |
 
+`/change-email` は `newEmail` と `currentPassword`（文字列）を必須とする。未ログインは401。未確認の利用者を含め、現在のパスワードの欠落・型違い・128文字超・不一致は400 `INVALID_PASSWORD` とし、送信も変更もしない。誤りもIPごとに1分3回の制限に含め、超過は429。照合成功時は変更先の登録有無にかかわらず同じ200応答を返す。確認メールの再送にパスワードは不要。
+
 `/change-password` は `revokeOtherSessions` の省略・false指定にかかわらず、成功時に現在のブラウザに新しいセッションCookieを発行し、同じ利用者のほかのセッションをすべて失効させる。現在のパスワードが誤っていればセッションは変わらない。`/reset-password` の成功時は全端末からログアウトする。どちらも成功時に本人の未使用の再設定リンクをすべて無効にする。
 
 ### 無効にするエンドポイント 🟡

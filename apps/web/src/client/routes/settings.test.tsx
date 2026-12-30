@@ -32,6 +32,7 @@ test("変更の申請後も入力を残し、届かない場合の再入力を�
     "/api/auth/change-email",
     expect.anything(),
   );
+  fill("現在のパスワード（メールアドレス変更用）", "correct-password");
   fill("新しいメールアドレス", "new@example.com");
   click("メールアドレスを変更する");
   expect((await screen.findByRole("status")).textContent).toContain(
@@ -41,8 +42,35 @@ test("変更の申請後も入力を残し、届かない場合の再入力を�
   expect(
     screen.getByLabelText<HTMLInputElement>("新しいメールアドレス").value,
   ).toBe("new@example.com");
+  expect(
+    screen.getByLabelText<HTMLInputElement>(
+      "現在のパスワード（メールアドレス変更用）",
+    ).value,
+  ).toBe("");
   screen.getByText("alice@example.com");
   screen.getByText("確認済み");
+});
+
+test("未確認でもメール変更時の誤りをメール変更用の欄に示す", async () => {
+  const fetch = serve(unverified, () =>
+    Response.json({ code: "INVALID_PASSWORD" }, { status: 400 }),
+  );
+  showApp("/settings", unverified);
+  await screen.findByRole("heading", { name: "設定" });
+  const label = "現在のパスワード（メールアドレス変更用）";
+  fill("新しいメールアドレス", "new@example.com");
+  fill(label, "wrong-password");
+  click("メールアドレスを変更する");
+  const error = await screen.findByText("現在のパスワードが違います。");
+  const current = screen.getByLabelText(label);
+  expect(current.getAttribute("aria-describedby")).toBe(error.id);
+  expect(current.getAttribute("autocomplete")).toBe("current-password");
+  expect(fetch).toHaveBeenCalledWith(
+    "/api/auth/change-email",
+    expect.objectContaining({
+      body: expect.stringContaining('"currentPassword":"wrong-password"'),
+    }),
+  );
 });
 
 test("現在のパスワードの誤りを、該当する欄に示す", async () => {
@@ -51,10 +79,10 @@ test("現在のパスワードの誤りを、該当する欄に示す", async ()
   );
   showApp("/settings", alice);
   await screen.findByRole("heading", { name: "設定" });
-  fill("現在のパスワード", "wrong");
+  fill("現在のパスワード（パスワード変更用）", "wrong");
   fill("新しいパスワード", "new-password");
   click("パスワードを変更する");
-  const current = screen.getByLabelText("現在のパスワード");
+  const current = screen.getByLabelText("現在のパスワード（パスワード変更用）");
   await waitFor(() => expect(document.activeElement).toBe(current));
   screen.getByText("現在のパスワードが違います。");
   expect(

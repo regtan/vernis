@@ -287,7 +287,11 @@ test("未確認の利用者も、新しい宛先のリンクで確認済みに�
   const { cookie } = await login("alice");
   const requested = await send(
     "/api/auth/change-email",
-    { newEmail: "new@example.com", callbackURL: "/settings" },
+    {
+      currentPassword: PASSWORD,
+      newEmail: "new@example.com",
+      callbackURL: "/settings",
+    },
     { cookie },
   );
   expect(requested.status).toBe(200);
@@ -408,9 +412,68 @@ test("セッション削除からパスワード更新までに成立したロ�
 const changeEmail = (cookie: string, newEmail: string, ip = nextIp()) =>
   send(
     "/api/auth/change-email",
-    { newEmail, callbackURL: "/settings" },
+    { currentPassword: PASSWORD, newEmail, callbackURL: "/settings" },
     { cookie, ip },
   );
+test("メール変更は未ログインなら401、不正なパスワードなら送信も変更もしない", async () => {
+  await createUser("alice");
+  const { cookie } = await login("alice");
+  await clearMails();
+  const path = "/api/auth/change-email";
+  const newEmail = "new@example.com";
+  expect((await send(path, { newEmail })).status).toBe(401);
+  for (const currentPassword of [
+    undefined,
+    123,
+    "a".repeat(129),
+    "wrong-password",
+  ]) {
+    const response = await send(
+      path,
+      { newEmail, currentPassword },
+      { cookie },
+    );
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ code: "INVALID_PASSWORD" });
+  }
+  expect(await mails()).toHaveLength(0);
+  expect(
+    await env.DB.prepare("SELECT email,email_verified FROM user").first(),
+  ).toEqual({ email: "alice@example.com", email_verified: 0 });
+});
+
+test("メール変更のパスワード誤りも1分3回まで", async () => {
+  await createUser("alice");
+  const { cookie } = await login("alice");
+  await clearMails();
+  vi.useFakeTimers({ toFake: ["Date"] });
+  const ip = nextIp();
+  for (let i = 0; i < 3; i++) {
+    const response = await send(
+      "/api/auth/change-email",
+      { newEmail: "new@example.com", currentPassword: "wrong-password" },
+      { cookie, ip },
+    );
+    expect(response.status).toBe(400);
+    vi.setSystemTime(Date.now() + 11000);
+  }
+  expect((await changeEmail(cookie, "new@example.com", ip)).status).toBe(429);
+  expect(await mails()).toHaveLength(0);
+});
+
+test("変更先の登録有無で応答を変えない", async () => {
+  await createUser("alice");
+  await createUser("bob");
+  const { cookie } = await login("alice");
+  await clearMails();
+  const used = await changeEmail(cookie, "bob@example.com");
+  expect(used.status).toBe(200);
+  expect(await mails()).toHaveLength(0);
+  const fresh = await changeEmail(cookie, "new@example.com");
+  expect(fresh.status).toBe(used.status);
+  expect(await fresh.json()).toEqual(await used.json());
+});
+
 async function changeLink() {
   const { cookie } = await login("alice");
   await clearMails();

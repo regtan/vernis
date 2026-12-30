@@ -1,7 +1,12 @@
+import { BASE_ERROR_CODES } from "@better-auth/core/error";
 import { type Mailer, passwordSchema, USERNAME_PATTERN } from "@vernis/shared";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError, createAuthMiddleware } from "better-auth/api";
+import {
+  APIError,
+  createAuthMiddleware,
+  getAuthoritativeSessionFromCtx,
+} from "better-auth/api";
 import { USERNAME_ERROR_CODES, username } from "better-auth/plugins/username";
 import { createDb } from "../db/client";
 import * as schema from "../db/schema";
@@ -141,6 +146,38 @@ export function createAuth(
             .bind(ctx.body.username.toLowerCase())
             .first<string>("password");
           return { context: { loginHash } };
+        }
+        if (ctx.path === "/change-email") {
+          const password = ctx.body?.currentPassword;
+          if (ctx.body && typeof ctx.body === "object")
+            Reflect.deleteProperty(ctx.body, "currentPassword");
+          const session = await getAuthoritativeSessionFromCtx(ctx);
+          if (!session?.session)
+            throw new APIError("UNAUTHORIZED", {
+              code: "UNAUTHORIZED",
+              message: "Unauthorized",
+            });
+          if (!passwordSchema.safeParse(password).success)
+            throw APIError.from(
+              "BAD_REQUEST",
+              BASE_ERROR_CODES.INVALID_PASSWORD,
+            );
+          const account =
+            await ctx.context.internalAdapter.findCredentialAccount(
+              session.user.id,
+            );
+          if (
+            !account?.password ||
+            !(await ctx.context.password.verify({
+              hash: account.password,
+              password,
+            }))
+          )
+            throw APIError.from(
+              "BAD_REQUEST",
+              BASE_ERROR_CODES.INVALID_PASSWORD,
+            );
+          return;
         }
         if (ctx.path !== "/reset-password" && ctx.path !== "/change-password")
           return;
