@@ -22,10 +22,9 @@ const trimmedText = z.string().overwrite((value) => {
 });
 
 function requiredText(max: number) {
-  return trimmedText.refine(
-    hasLength(1, max),
-    `1〜${max}文字で入力してください`,
-  );
+  return trimmedText
+    .refine((value) => !value.includes("\0"), "NUL文字は使用できません")
+    .refine(hasLength(1, max), `1〜${max}文字で入力してください`);
 }
 
 export const usernameSchema = trimmedText

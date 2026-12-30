@@ -1,4 +1,7 @@
-import { cloudflareTest } from "@cloudflare/vitest-pool-workers";
+import {
+  cloudflareTest,
+  readD1Migrations,
+} from "@cloudflare/vitest-pool-workers";
 import { defineConfig } from "vitest/config";
 import { unstable_readConfig } from "wrangler";
 import { bundleContent } from "./apps/web/bundle-content.ts";
@@ -7,6 +10,7 @@ import local from "./apps/web/local.json" with { type: "json" };
 const workers = [
   "apps/**/src/**/*.workers.test.ts",
   "apps/content/src/bindings.test.ts",
+  "apps/web/src/server/db/migrations.test.ts",
 ];
 const content = unstable_readConfig({ config: "apps/content/wrangler.jsonc" });
 const [bucket] = content.r2_buckets;
@@ -63,7 +67,10 @@ export default defineConfig({
                   },
                 },
               ],
-              bindings: { SMOKE: "1" },
+              bindings: {
+                SMOKE: "1",
+                TEST_MIGRATIONS: await readD1Migrations("apps/web/migrations"),
+              },
             },
           }),
         ],

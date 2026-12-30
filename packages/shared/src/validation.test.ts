@@ -85,3 +85,16 @@ test("TC-06-B01 タイトルは1〜100文字", () => {
     );
   }
 });
+
+test("タイトル・投稿者名・本文は先頭・途中・末尾のNUL文字を拒否する", () => {
+  for (const schema of [
+    titleSchema,
+    displayNameSchema,
+    guestNameSchema,
+    commentBodySchema,
+  ]) {
+    for (const value of ["\0作品", "作\0品", "作品\0"]) {
+      expect(schema.safeParse(value).success).toBe(false);
+    }
+  }
+});

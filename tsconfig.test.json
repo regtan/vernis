@@ -5,5 +5,10 @@
     "types": ["node"],
     "lib": ["ES2023", "DOM"]
   },
-  "include": ["*.config.ts", "tests", "e2e"]
+  "include": [
+    "*.config.ts",
+    "tests",
+    "e2e",
+    "apps/web/src/server/db/schema.test.ts"
+  ]
 }
