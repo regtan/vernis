@@ -15,6 +15,8 @@ export function Form<Schema extends z.ZodType>({
   toFieldErrors = fieldErrors,
   submitLabel,
   pendingLabel,
+  mutationKey,
+  disabled = false,
   children,
 }: {
   schema: Schema;
@@ -24,12 +26,16 @@ export function Form<Schema extends z.ZodType>({
   toFieldErrors?: (error: unknown) => Errors;
   submitLabel: string;
   pendingLabel: string;
-  children: (errors: Errors) => ReactNode;
+  /** 同じ対象への操作をまとめて数えるときに使う */
+  mutationKey?: string[];
+  disabled?: boolean;
+  children: (errors: Errors, pending: boolean) => ReactNode;
 }) {
   const form = useRef<HTMLFormElement>(null);
   const sending = useRef(false);
   const [errors, setErrors] = useState<Errors>({});
   const mutation = useMutation({
+    mutationKey,
     mutationFn: submit,
     onSuccess: () => form.current && onSuccess?.(form.current),
     onError: (error) => setErrors(toFieldErrors(error)),
@@ -52,7 +58,7 @@ export function Form<Schema extends z.ZodType>({
       className="space-y-5"
       onSubmit={(event) => {
         event.preventDefault();
-        if (sending.current) return;
+        if (sending.current || disabled) return;
         const result = schema.safeParse(
           Object.fromEntries(new FormData(event.currentTarget)),
         );
@@ -70,8 +76,8 @@ export function Form<Schema extends z.ZodType>({
       }}
     >
       {unexplained && <ErrorNotice error={mutation.error} />}
-      {children(errors)}
-      <Button type="submit" disabled={mutation.isPending}>
+      {children(errors, mutation.isPending)}
+      <Button type="submit" disabled={mutation.isPending || disabled}>
         {mutation.isPending ? pendingLabel : submitLabel}
       </Button>
     </form>

@@ -14,6 +14,7 @@ import { useState } from "react";
 import { ApiFailure, request, requestVoid } from "../api";
 import { Button } from "../components/Button";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { LoadMore } from "../components/LoadMore";
 import { ErrorNotice, Loading } from "../components/Status";
 import { formatDateTime } from "../format";
 import { pageQuery } from "../queries";
@@ -93,9 +94,6 @@ export function Invitations() {
           発行したコード
         </h2>
         {list.isPending && <Loading />}
-        {list.isError && (
-          <ErrorNotice error={list.error} onRetry={() => void list.refetch()} />
-        )}
         {items?.length === 0 && (
           <p className="text-muted">発行したコードはありません。</p>
         )}
@@ -134,15 +132,7 @@ export function Invitations() {
             ))}
           </ul>
         )}
-        {list.hasNextPage && (
-          <Button
-            variant="secondary"
-            disabled={list.isFetchingNextPage}
-            onClick={() => void list.fetchNextPage()}
-          >
-            {list.isFetchingNextPage ? "読み込んでいます" : "続きを表示"}
-          </Button>
-        )}
+        <LoadMore list={list} />
       </section>
       {target && (
         <ConfirmDialog

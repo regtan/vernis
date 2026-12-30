@@ -16,3 +16,8 @@ export type MailFailure = "not_allowed" | "send_failed";
 export function logMailFailure(purpose: MailPurpose, failure: MailFailure) {
   console.error({ mail: purpose, failure });
 }
+
+/** R2のファイルを消せなかった。日次処理が回収する */
+export function logCleanupFailure(count: number) {
+  console.error({ cleanup: "r2_delete_failed", count });
+}

@@ -13,9 +13,30 @@ type ConflictCode = Extract<
   | "LAST_VERSION"
   | "VERSION_DELETED"
 >;
+const conflictMessages: Record<ConflictCode, string> = {
+  INVITATION_LIMIT: "未使用の招待コードが上限に達しています",
+  USERNAME_TAKEN: "このIDはすでに使われています",
+  EMAIL_TAKEN: "このメールアドレスはすでに登録されています",
+  VERSION_LIMIT:
+    "版が上限の20個に達しています。不要な版を削除してから追加してください",
+  LAST_VERSION:
+    "最後の版は削除できません。公開をやめるには、作品を削除してください",
+  VERSION_DELETED: "この版は削除されました",
+};
 export class Conflict extends Error {
   constructor(readonly code: ConflictCode) {
     super();
+  }
+}
+export class FileRejected extends Error {
+  constructor(
+    readonly code: Extract<
+      ErrorCode,
+      "FILE_EMPTY" | "FILE_TOO_LARGE" | "FILE_NOT_HTML"
+    >,
+    message: string,
+  ) {
+    super(message);
   }
 }
 export class RateLimited extends Error {
@@ -25,7 +46,7 @@ export class RateLimited extends Error {
 }
 export function failure(
   c: Context,
-  status: 400 | 401 | 403 | 404 | 409 | 429 | 500,
+  status: 400 | 401 | 403 | 404 | 409 | 413 | 429 | 500,
   code: ErrorCode,
   message: string,
   fields?: Record<string, string>,
@@ -54,8 +75,15 @@ export function handleError(error: Error, c: Context) {
   // 壊れたJSONなど、本文を読めないときにHonoが投げる
   if (error instanceof HTTPException && error.status === 400)
     return failure(c, 400, "VALIDATION_ERROR", "入力内容に誤りがあります");
+  if (error instanceof FileRejected)
+    return failure(
+      c,
+      error.code === "FILE_TOO_LARGE" ? 413 : 400,
+      error.code,
+      error.message,
+    );
   if (error instanceof Conflict)
-    return failure(c, 409, error.code, "現在の状態では操作できません");
+    return failure(c, 409, error.code, conflictMessages[error.code]);
   if (error instanceof RateLimited) {
     c.header("Retry-After", String(error.seconds));
     return failure(
