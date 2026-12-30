@@ -1,0 +1,16 @@
+## 実施した作業
+- Claude Codeとcodexの共通ルールとして `AGENTS.md` を追加
+- コミットごとにgit notesへ作業サマリーを残す手順と、notesのpush・競合時の手順を記載
+- commit、push、PR作成を都度の確認なしで行ってよいことを明記
+- `CLAUDE.md` から `AGENTS.md` を読み込むよう変更
+
+## 背景・経緯
+- 作業の内容と経緯をコミットに残し、Claude Codeとcodexのどちらが作業しても追えるようにするため
+- codexは `CLAUDE.md` を読まないため、共通ルールは `AGENTS.md` に一本化した
+
+## 詰まったポイント
+- squashマージではコミットが作り直され、notesがmain側に引き継がれない。マージコミットを使うルールにした
+- 複数の作業者がnotesをpushすると拒否されることがある。fetchと `git notes merge` で解消できることを、使い捨てのリポジトリで確認した
+
+## 次のステップ
+- TASK-0001（Workers上のBetter Authの技術検証）のプラン作成
