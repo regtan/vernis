@@ -5,6 +5,8 @@ export interface Env {
   DB: D1Database;
   WORKS_BUCKET: R2Bucket;
   SIGNUP_LIMITER: RateLimit;
+  /** コメントとリアクションの合計 */
+  FEEDBACK_LIMITER: RateLimit;
   EMAIL?: SendEmail;
   BETTER_AUTH_SECRET: string;
   MAIL_FROM: string;
