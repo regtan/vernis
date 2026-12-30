@@ -1,12 +1,12 @@
 import {
   type QueryClient,
+  queryOptions,
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
 import { redirect, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
-import { authPost } from "../api";
-import { apiQuery } from "../queries";
+import { authPost, request } from "../api";
 
 const HOME = "/works";
 const sessionSchema = z
@@ -20,10 +20,13 @@ const sessionSchema = z
   .nullable();
 export type Session = z.infer<typeof sessionSchema>;
 
-export const sessionQuery = {
-  ...apiQuery("/api/auth/get-session", sessionSchema),
+const sessionPath = "/api/auth/get-session";
+export const sessionQuery = queryOptions({
+  queryKey: ["api", sessionPath],
+  // ヘッダーが外れても beforeLoad は応答を待つため、signal を読まない
+  queryFn: () => request(sessionPath, sessionSchema),
   staleTime: 60_000,
-};
+});
 
 /** ログイン後の移動先。本体の中のパスだけを使い、外部のURLは捨てる */
 export function safeNext(value: unknown) {
@@ -59,7 +62,6 @@ export async function forgetSession(client: QueryClient) {
   await client.cancelQueries();
   client.setQueryData(sessionQuery.queryKey, null);
   // ログイン状態は消さずに書き換える。消すと、表示中のヘッダーに反映されない
-  const [, sessionPath] = sessionQuery.queryKey;
   client.removeQueries({
     predicate: ({ queryKey }) => queryKey[1] !== sessionPath,
   });

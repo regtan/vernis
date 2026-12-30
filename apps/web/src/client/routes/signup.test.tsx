@@ -1,7 +1,22 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { CancelledError, QueryClientProvider } from "@tanstack/react-query";
+import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { safeNext, sessionQuery } from "../auth/session";
+import {
+  forgetSession,
+  refreshSession,
+  safeNext,
+  sessionQuery,
+} from "../auth/session";
+import { createQueryClient } from "../queries";
+import { createApp } from "../router";
 import { alice, fill, showApp } from "../test-app";
 
 beforeEach(() => {
@@ -100,3 +115,62 @@ test("ログイン済みでログイン画面を開くと、戻り先へ移る",
   await screen.findByRole("heading", { name: "作品一覧" });
   expect(router.state.location.pathname).toBe("/works");
 });
+
+function delaySession() {
+  let finish = (_: Response) => {};
+  const fetch = vi.fn(
+    () =>
+      new Promise<Response>((resolve) => {
+        finish = resolve;
+      }),
+  );
+  vi.stubGlobal("fetch", fetch);
+  return {
+    fetch,
+    respond: (session: typeof alice | null) => finish(Response.json(session)),
+  };
+}
+
+test.each([
+  ["/signup", "アカウント登録"],
+  ["/works", "ログイン"],
+])(
+  "%sで読み込み中に切り替わってもログイン状態の確認を待つ",
+  async (path, name) => {
+    const { fetch, respond } = delaySession();
+    const { client, router } = createApp(
+      createMemoryHistory({ initialEntries: [path] }),
+    );
+    render(
+      <QueryClientProvider client={client}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+      { reactStrictMode: true },
+    );
+    await screen.findByText("読み込み中", {}, { timeout: 3000 });
+    respond(null);
+    await screen.findByRole("heading", { name }, { timeout: 3000 });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(fetch).toHaveBeenCalledOnce();
+  },
+);
+
+test.each([
+  { action: "再取得", update: refreshSession, current: alice, old: null },
+  { action: "ログアウト", update: forgetSession, current: null, old: alice },
+])(
+  "$action後に古い応答が届いてもログイン状態を上書きしない",
+  async ({ update, current, old }) => {
+    const client = createQueryClient();
+    const { fetch, respond } = delaySession();
+    const pending = client.fetchQuery(sessionQuery);
+    const cancelled = expect(pending).rejects.toBeInstanceOf(CancelledError);
+    fetch.mockResolvedValueOnce(Response.json(current));
+    await update(client);
+    await cancelled;
+    expect(client.getQueryData(sessionQuery.queryKey)).toEqual(current);
+    respond(old);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(client.getQueryData(sessionQuery.queryKey)).toEqual(current);
+  },
+);
