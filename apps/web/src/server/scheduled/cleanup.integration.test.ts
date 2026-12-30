@@ -94,12 +94,37 @@ test("期限切れの認証データだけを消し、直前に更新された�
       ),
     ),
   ]);
+  await env.DB.prepare("INSERT INTO rate_limit VALUES ('renew','renew',1,?)")
+    .bind(now - 60001)
+    .run();
+  const prepare = env.DB.prepare.bind(env.DB);
+  vi.spyOn(env.DB, "prepare").mockImplementation((sql) => {
+    const statement = prepare(sql);
+    if (/DELETE FROM rate_limit/i.test(sql)) {
+      const bind = statement.bind.bind(statement);
+      vi.spyOn(statement, "bind").mockImplementation((...args) => {
+        const bound = bind(...args);
+        const run = bound.run.bind(bound);
+        vi.spyOn(bound, "run").mockImplementation(async () => {
+          await prepare("UPDATE rate_limit SET last_request=? WHERE id='renew'")
+            .bind(now)
+            .run();
+          return run();
+        });
+        return bound;
+      });
+    }
+    return statement;
+  });
   const sessions = Number(await count("session"));
   expect(await cleanUpAuth(env, now)).toEqual({
     session: 1,
     verification: 1,
     rateLimit: 1,
   });
+  expect(await count("rate_limit", `id='renew' AND last_request=${now}`)).toBe(
+    1,
+  );
   expect(await count("session")).toBe(sessions - 1);
   expect(await count("session", `id = '${now + 1}'`)).toBe(1);
   expect(await count("verification", `id = '${now + 1}'`)).toBe(1);

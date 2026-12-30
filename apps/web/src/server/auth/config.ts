@@ -2,7 +2,7 @@ import { type Mailer, passwordSchema, USERNAME_PATTERN } from "@vernis/shared";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
-import { username } from "better-auth/plugins/username";
+import { USERNAME_ERROR_CODES, username } from "better-auth/plugins/username";
 import { createDb } from "../db/client";
 import * as schema from "../db/schema";
 import type { Env } from "../env";
@@ -29,6 +29,7 @@ export function createAuth(
 ) {
   if (!env.BETTER_AUTH_SECRET)
     throw new Error("BETTER_AUTH_SECRETが設定されていません");
+  const emailChanges = new WeakSet<object>();
   return betterAuth({
     baseURL: env.APP_ORIGIN,
     secret: env.BETTER_AUTH_SECRET,
@@ -55,12 +56,31 @@ export function createAuth(
       autoSignIn: true,
       requireEmailVerification: false,
       revokeSessionsOnPasswordReset: true,
+      // 標準の削除からパスワード更新までに作られたセッションも失効させる
+      onPasswordReset: async ({ user }) => {
+        await env.DB.prepare("DELETE FROM session WHERE user_id = ?")
+          .bind(user.id)
+          .run();
+      },
       resetPasswordTokenExpiresIn: RESET_TOKEN_SECONDS,
       minPasswordLength: 8,
       // こちらはUTF-16の長さで数える。128文字の判定はpasswordSchemaで行う
       maxPasswordLength: 256,
       sendResetPassword: async ({ user, token }) => {
         if (!user.emailVerified) return;
+        const email = await env.DB.prepare(
+          "SELECT email FROM user WHERE id = ?",
+        )
+          .bind(user.id)
+          .first<string>("email");
+        if (email !== user.email) {
+          await env.DB.prepare(
+            "DELETE FROM verification WHERE identifier = ? AND value = ?",
+          )
+            .bind(`reset-password:${token}`, user.id)
+            .run();
+          return;
+        }
         // サーバーのログに残らないよう、トークンはフラグメントに置く
         const url = `${env.APP_ORIGIN}/reset-password#token=${encodeURIComponent(token)}`;
         deliverLater(context, mailer, "reset", user.email, url);
@@ -91,21 +111,62 @@ export function createAuth(
         update: {
           // 未確認の利用者が変更した場合、標準では未確認のまま残る。
           // 新しい宛先に届いたリンクを開いた時点で、確認は済んでいる
-          before: async (data, ctx) =>
-            ctx?.path === "/verify-email" && data.email
-              ? { data: { ...data, emailVerified: true } }
-              : undefined,
+          before: async (data, ctx) => {
+            if (ctx?.path !== "/verify-email" || !data.email) return;
+            emailChanges.add(ctx);
+            return { data: { ...data, emailVerified: true } };
+          },
+          after: async (user, ctx) => {
+            if (!ctx || !emailChanges.has(ctx)) return;
+            await env.DB.prepare(
+              "DELETE FROM verification WHERE value = ? AND identifier LIKE 'reset-password:%'",
+            )
+              .bind(user.id)
+              .run();
+          },
         },
       },
     },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
+        if (
+          ctx.path === "/sign-in/username" &&
+          typeof ctx.body?.username === "string"
+        ) {
+          const loginHash = await env.DB.prepare(
+            `SELECT password FROM account JOIN user ON user.id = account.user_id
+             WHERE user.username = ? AND account.provider_id = 'credential'`,
+          )
+            .bind(ctx.body.username.toLowerCase())
+            .first<string>("password");
+          return { context: { loginHash } };
+        }
         if (ctx.path !== "/reset-password" && ctx.path !== "/change-password")
           return;
         if (!passwordSchema.safeParse(ctx.body?.newPassword).success)
           throw new APIError("BAD_REQUEST", {
             code: "INVALID_PASSWORD_LENGTH",
           });
+      }),
+      after: createAuthMiddleware(async (ctx) => {
+        const session = ctx.context.newSession?.session;
+        if (ctx.path !== "/sign-in/username" || !session) return;
+        const account = await ctx.context.internalAdapter.findCredentialAccount(
+          session.userId,
+        );
+        if (
+          account?.password &&
+          "loginHash" in ctx &&
+          account.password === ctx.loginHash
+        )
+          return;
+        // username はセッション作成後、after より先にCookieを設定する
+        ctx.context.responseHeaders?.delete("set-cookie");
+        await ctx.context.internalAdapter.deleteSession(session.token);
+        throw APIError.from(
+          "UNAUTHORIZED",
+          USERNAME_ERROR_CODES.INVALID_USERNAME_OR_PASSWORD,
+        );
       }),
     },
     advanced: {
@@ -121,6 +182,7 @@ export function createAuth(
         "/sign-in/username": { window: 10, max: 3 },
         "/request-password-reset": mailRule,
         "/send-verification-email": mailRule,
+        "/change-email": mailRule,
       },
     },
     disabledPaths: [

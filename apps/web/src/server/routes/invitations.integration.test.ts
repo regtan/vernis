@@ -88,7 +88,11 @@ test("コードは発行の応答にだけ含め、一覧は本人の分だけ�
     alice,
     `?limit=1&cursor=${encodeURIComponent(head.nextCursor ?? "")}`,
   );
-  expect(tail).toEqual({ items: [page.items[1]], nextCursor: null });
+  expect(tail).toEqual({
+    items: [page.items[1]],
+    nextCursor: null,
+    available: 3,
+  });
 });
 
 test("他人の取り消しは404、取り消しと登録が競合しても片方だけが成立する", async () => {
@@ -128,4 +132,22 @@ test("使用済み、取消済み、期限切れは取り消せず、行も変�
   const before = await rows();
   for (const id of ids) expect((await revoke(alice, id)).status).toBe(404);
   expect(await rows()).toEqual(before);
+});
+
+test("全ページと登録中の枠を含めて残数を返す", async () => {
+  const { id } = await issued(alice);
+  for (let i = 0; i < 4; i++) await issued(alice);
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    const now = Date.now();
+    vi.setSystemTime(now);
+    await env.DB.prepare("UPDATE invitation SET used_at=? WHERE id=?")
+      .bind(now - 600000, id)
+      .run();
+    expect(await list(alice, "?limit=1")).toMatchObject({ available: 0 });
+    vi.setSystemTime(now + 1);
+    expect(await list(alice, "?limit=1")).toMatchObject({ available: 1 });
+  } finally {
+    vi.useRealTimers();
+  }
 });

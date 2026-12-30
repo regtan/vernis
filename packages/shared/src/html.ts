@@ -41,7 +41,7 @@ export function parseHtmlFile(name: string, bytes: Uint8Array): HtmlFileResult {
       "HTMLファイルとして読み取れません。文字コードがUTF-8か確認してください",
     );
   }
-  if (!/<(?:!doctype\s+html|[a-z][a-z0-9-]*(?:[\s/][^<>]*)?)>/i.test(html))
+  if (!scanHtml(html).hasTag)
     return reject(
       "FILE_NOT_HTML",
       "HTMLファイルではありません。HTMLのタグが見つかりません",
@@ -79,7 +79,7 @@ function decodeEntities(text: string) {
   return text.replace(
     /&(?:#x([0-9a-f]+)|#(\d+)|([a-z]+));/gi,
     (all, hex, decimal, name) => {
-      if (name) return entities[name] ?? all;
+      if (name) return Object.hasOwn(entities, name) ? entities[name] : all;
       const code = hex ? Number.parseInt(hex, 16) : Number(decimal);
       const valid =
         code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff);
@@ -88,23 +88,69 @@ function decodeEntities(text: string) {
   );
 }
 
-/**
- * 文書の最初のtitle要素の中身を返す。
- * コメント、スクリプト、SVGの中は飛ばす。後戻りしないため、長い入力でも時間は長さに比例する
- */
-function findTitle(html: string) {
-  const open =
-    /<!--|<(title|script|style|svg|template|textarea)(?=[\s/>])[^<>]*>/gi;
+// 引用符内の > ではタグを閉じない。閉じていない属性も再走査しない
+function tagEnd(html: string, start: number) {
+  for (let i = start; i < html.length; i++) {
+    const c = html[i];
+    if (c === ">") return i;
+    if (c === "<") return -1;
+    if (c === '"' || c === "'") {
+      i = html.indexOf(c, i + 1);
+      if (i < 0) return -1;
+    }
+  }
+  return -1;
+}
+
+const textElements = new Set([
+  "title",
+  "script",
+  "style",
+  "textarea",
+  "iframe",
+  "xmp",
+  "noembed",
+  "noframes",
+]);
+function scanHtml(html: string) {
+  const result = { hasTag: false, title: "" };
+  const tags = /<!--|<(!doctype\s+html|\/?[a-z][a-z0-9-]*)(?=[\s/>])/gi;
+  let excluded = 0;
   for (;;) {
-    const match = open.exec(html);
-    if (!match) return "";
-    const name = match[1]?.toLowerCase();
-    const close = name ? new RegExp(`</${name}(?=[\\s/>])`, "gi") : /-->/g;
-    close.lastIndex = open.lastIndex;
-    const end = close.exec(html);
-    if (!end) return "";
-    if (name === "title") return html.slice(open.lastIndex, end.index);
-    open.lastIndex = close.lastIndex;
+    const match = tags.exec(html);
+    if (!match) return result;
+    if (!match[1]) {
+      const end = html.indexOf("-->", tags.lastIndex);
+      if (end < 0) return result;
+      tags.lastIndex = end + 3;
+      continue;
+    }
+    const end = tagEnd(html, tags.lastIndex);
+    if (end < 0) return result;
+    tags.lastIndex = end + 1;
+    const name = match[1].toLowerCase();
+    if (name.startsWith("/")) {
+      if (excluded && (name === "/svg" || name === "/template")) excluded--;
+      continue;
+    }
+    result.hasTag = true;
+    if (name === "svg" || name === "template") {
+      if (html[end - 1] !== "/") excluded++;
+      continue;
+    }
+    if (!textElements.has(name)) continue;
+    // テキスト要素内は対応する終了タグまで、コメントや属性として解釈しない
+    const close = new RegExp(`</${name}(?=[\\s/>])`, "gi");
+    close.lastIndex = tags.lastIndex;
+    const closing = close.exec(html);
+    if (!closing) return result;
+    const closeEnd = tagEnd(html, close.lastIndex);
+    if (closeEnd < 0) return result;
+    if (name === "title" && !excluded) {
+      result.title = html.slice(tags.lastIndex, closing.index);
+      return result;
+    }
+    tags.lastIndex = closeEnd + 1;
   }
 }
 
@@ -125,6 +171,7 @@ function normalizeTitle(text: string) {
 /** タイトルの初期値。候補がなければ空文字を返す */
 export function suggestTitle(html: string, fileName: string) {
   return (
-    normalizeTitle(decodeEntities(findTitle(html))) || normalizeTitle(fileName)
+    normalizeTitle(decodeEntities(scanHtml(html).title)) ||
+    normalizeTitle(fileName)
   );
 }

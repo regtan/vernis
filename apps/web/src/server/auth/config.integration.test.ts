@@ -348,3 +348,116 @@ test("認証の失敗のログに、入力値を含めない", async () => {
   expect(output).not.toMatch(/private-|alice/);
   expect(cookieOf((await login("private-user")).response)).toBe("");
 });
+
+async function verifiedAlice() {
+  await createUser("alice");
+  await env.DB.prepare("UPDATE user SET email_verified = 1").run();
+  return requestReset("alice@example.com");
+}
+
+test("照合後に再設定が完了するとセッションを残さず通常のログイン失敗を返す", async () => {
+  const { token } = await verifiedAlice();
+  const context = createExecutionContext();
+  const auth = createAuth(env, context);
+  const { internalAdapter } = await auth.$context;
+  const create = internalAdapter.createSession;
+  vi.spyOn(internalAdapter, "createSession").mockImplementationOnce(
+    async (...args) => {
+      expect((await reset(token, "new-password")).status).toBe(200);
+      return create(...args);
+    },
+  );
+  const response = await auth.api.signInUsername({
+    body: { username: "Alice", password: PASSWORD },
+    asResponse: true,
+  });
+  await waitOnExecutionContext(context);
+  const failed = await login("missing");
+  expect(response.status).toBe(401);
+  expect(await response.text()).toBe(await failed.response.text());
+  expect(cookieOf(response)).toBe("");
+  expect(
+    await env.DB.prepare("SELECT count(*) AS n FROM session").first("n"),
+  ).toBe(0);
+});
+
+test("セッション削除からパスワード更新までに成立したログインも失効する", async () => {
+  const { token } = await verifiedAlice();
+  const context = createExecutionContext();
+  const auth = createAuth(env, context);
+  const { internalAdapter } = await auth.$context;
+  const update = internalAdapter.updatePassword;
+  let cookie = "";
+  vi.spyOn(internalAdapter, "updatePassword").mockImplementationOnce(
+    async (...args) => {
+      cookie = (await login("alice")).cookie;
+      expect((await me(cookie)).status).toBe(200);
+      return update(...args);
+    },
+  );
+  await auth.api.resetPassword({
+    body: { token, newPassword: "new-password" },
+  });
+  await waitOnExecutionContext(context);
+  expect(cookie).not.toBe("");
+  expect((await me(cookie)).status).toBe(401);
+});
+
+const changeEmail = (cookie: string, newEmail: string, ip = nextIp()) =>
+  send(
+    "/api/auth/change-email",
+    { newEmail, callbackURL: "/settings" },
+    { cookie, ip },
+  );
+async function changeLink() {
+  const { cookie } = await login("alice");
+  await clearMails();
+  expect((await changeEmail(cookie, "new@example.com")).status).toBe(200);
+  await vi.waitFor(async () => expect(await mails()).toHaveLength(1));
+  const link = (await mails())[0].text.match(/^http.*$/m)?.[0] ?? "";
+  await clearMails();
+  return link.slice(origin.length);
+}
+test("変更確定で旧アドレスの再設定リンクを失効させる", async () => {
+  const { token } = await verifiedAlice();
+  const link = await changeLink();
+  expect((await send(link)).status).toBe(302);
+  expect((await reset(token, "new-password")).status).toBe(400);
+});
+test("宛先取得後、トークン保存前に変更が確定したら送らない", async () => {
+  await verifiedAlice();
+  const link = await changeLink();
+  const context = createExecutionContext();
+  const auth = createAuth(env, context);
+  const { internalAdapter } = await auth.$context;
+  const create = internalAdapter.createVerificationValue;
+  const insert = vi
+    .spyOn(internalAdapter, "createVerificationValue")
+    .mockImplementationOnce(async (...args) => {
+      expect((await send(link)).status).toBe(302);
+      return create(...args);
+    });
+  await auth.api.requestPasswordReset({ body: { email: "alice@example.com" } });
+  await waitOnExecutionContext(context);
+  expect(insert).toHaveBeenCalledOnce();
+  expect(await mails()).toHaveLength(0);
+  expect(
+    await env.DB.prepare(
+      "SELECT id FROM verification WHERE identifier LIKE 'reset-password:%'",
+    ).first(),
+  ).toBeNull();
+});
+test("変更確認メールも1分に3通まで", async () => {
+  await createUser("alice");
+  const { cookie } = await login("alice");
+  await clearMails();
+  vi.useFakeTimers({ toFake: ["Date"] });
+  const ip = nextIp();
+  for (let i = 0; i < 4; i++) {
+    vi.setSystemTime(Date.now() + 11000);
+    expect((await changeEmail(cookie, `next${i}@example.com`, ip)).status).toBe(
+      i === 3 ? 429 : 200,
+    );
+  }
+  await vi.waitFor(async () => expect(await mails()).toHaveLength(3));
+});
