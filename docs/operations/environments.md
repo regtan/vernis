@@ -62,13 +62,38 @@ D1名と本体URLは `apps/web/environments.json` の同じ環境から取得す
 2. `BETTER_AUTH_SECRET` を環境ごとに作る。検証では `MAIL_ALLOWLIST` に送ってよい宛先を入れる。どちらもリポジトリの外のファイルに置き、値を画面や記録に残さない
 3. 配備中のバージョンと、D1の復元点を記録する
 4. 未適用のマイグレーションを、順に適用する
-5. 本体を配備する。1回目は2のファイルからsecretを登録し、名前だけを確認してからファイルを消す
+5. 下記の対象環境でビルドと検査を行い、成功したら本体を配備する。初回は本体のコマンドに `--secrets-file <手順2のファイル>` を付け、登録後に名前だけを確認してファイルを消す
 6. 作品配信を配備する
 7. 下の確認をすべて行う
 
+### 環境別のコマンド（手順5、6）
+
+リポジトリ直下から、対象の環境だけを1行ずつ実行する。検査に失敗したら配備しない。検査から配備完了までは、設定やソースの変更、別のビルドや同時配備を止める。
+
+**検証**
+
+```sh
+pnpm build:staging
+(cd apps/web && cf deploy --prebuilt --mode staging)
+pnpm exec wrangler deploy --config apps/content/wrangler.jsonc --env staging
+```
+
+**本番（公開判断後のみ）**
+
+```sh
+pnpm build:live
+(cd apps/web && cf deploy --prebuilt --mode live)
+pnpm exec wrangler deploy --config apps/content/wrangler.jsonc --env live
+```
+
+- 1行目は本体の生成設定を検査し、作品配信も同じ環境で Wrangler の `deploy --dry-run` を行う。CIの `pnpm test:coverage` では一時コピーに仮の作品配信URLとD1 IDを入れて両環境を確認する。実際のURLは `https://vernis-content-<環境>.<アカウントのサブドメイン>.workers.dev` とする。
+- 2行目は[Cloudflare公式の手順](https://developers.cloudflare.com/cf/projects/#deploy-a-prebuilt-build)に従い、検査済みの `apps/web/.cloudflare/output/v1/` を再ビルドせずに使う。`--mode` と記録された環境が違えば送信前に止まる。指定を省くと記録された環境をそのまま使うため、省略しない。`pnpm build` は手元・CIの確認用で、同じ出力先に手元の設定を書き出す。引数なしの `cf deploy` も手元の設定で再ビルドしうる。
+- 3行目は作品配信を同じ設定から再度バンドルする。`--env` を省くと警告だけで手元のR2、本体Worker、localhostが選ばれることを dry-run で確認した。
+- 仮の値でのビルドと dry-run のみ確認済み。`cf` は未導入で、secret登録と両Workerの実配備は未確認。
+
 ### 確認
 
-- 本体と作品配信が、同じ環境の資源につながっている
+- 実際の検証環境で、本体のD1名・IDと両WorkerのR2名を設定表と `environments.json` に照合する。作品配信の `CONTENT_RESOLVER` が `vernis-web-staging` の `ContentResolver` を参照し、本体の `CONTENT_ORIGIN` と配信URL、両者の `APP_ORIGIN` と本体URLが一致することを確認する。本番でも公開時に本番の値で照合する
 - 作品を投稿し、共有URLで見られる。非公開にすると、作品配信も404になる
 - 許可リストの宛先にはメールが届き、ほかの宛先には送られず失敗として記録される
 - 作品配信への要求に、本体のCookieが付かない
