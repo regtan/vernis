@@ -39,6 +39,7 @@ export default defineConfig({
           include: [
             "{apps,packages}/**/src/**/*.test.{ts,tsx}",
             "tests/**/*.test.ts",
+            "e2e/**/*.test.ts",
           ],
           exclude: [...workers, "**/node_modules/**"],
         },
