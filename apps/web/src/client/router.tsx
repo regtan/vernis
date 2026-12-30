@@ -21,6 +21,23 @@ const indexRoute = createRoute({
   component: lazyRouteComponent(() => import("./routes/index"), "Home"),
 });
 
+const forgotPasswordRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/forgot-password",
+  component: lazyRouteComponent(
+    () => import("./routes/forgot-password"),
+    "ForgotPassword",
+  ),
+});
+const resetPasswordRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/reset-password",
+  component: lazyRouteComponent(
+    () => import("./routes/reset-password"),
+    "ResetPassword",
+  ),
+});
+
 const guestRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: "guest",
@@ -54,6 +71,8 @@ const worksRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   indexRoute,
+  forgotPasswordRoute,
+  resetPasswordRoute,
   guestRoute.addChildren([loginRoute, signupRoute]),
   protectedRoute.addChildren([worksRoute]),
 ]);

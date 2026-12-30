@@ -186,6 +186,83 @@ test("再設定メールは確認済みの宛先だけに、1時間有効なリ�
   expect(Math.abs((expiresAt ?? 0) - before - 3_600_000)).toBeLessThan(5_000);
 });
 
+async function requestReset(email: string) {
+  await clearMails();
+  const response = await send("/api/auth/request-password-reset", { email });
+  await vi.waitFor(async () => expect(await mails()).toHaveLength(1));
+  const token = (await mails())[0].text.match(/#token=(\S+)/)?.[1];
+  return { response, token };
+}
+const reset = (token: string | undefined, newPassword: string) =>
+  send("/api/auth/reset-password", { token, newPassword });
+
+test("TC-03-01 TC-03-02 再設定すると、旧パスワードと全端末のセッションが無効になる", async () => {
+  await createUser("alice");
+  await env.DB.prepare("UPDATE user SET email_verified = 1").run();
+  const devices = [await login("alice"), await login("alice")];
+  for (const { cookie } of devices) expect((await me(cookie)).status).toBe(200);
+  const { token } = await requestReset("alice@example.com");
+  expect((await reset(token, "new-password-1")).status).toBe(200);
+  for (const { cookie } of devices) expect((await me(cookie)).status).toBe(401);
+  expect((await login("alice")).response.status).toBe(401);
+  expect((await login("alice", "new-password-1")).response.status).toBe(200);
+
+  const again = await reset(token, "new-password-2");
+  expect(again.status).toBe(400);
+  expect((await login("alice", "new-password-1")).response.status).toBe(200);
+});
+
+test("TC-03-E01 リンクは3599秒まで使え、3600秒で無効になる", async () => {
+  await createUser("alice");
+  await env.DB.prepare("UPDATE user SET email_verified = 1").run();
+  let current = PASSWORD;
+  for (const [seconds, status] of [
+    [3599, 200],
+    [3600, 400],
+    [3601, 400],
+  ]) {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const now = Date.now();
+    vi.setSystemTime(now);
+    const { token } = await requestReset("alice@example.com");
+    vi.setSystemTime(now + seconds * 1000);
+    const next = `password-${seconds}`;
+    expect((await reset(token, next)).status).toBe(status);
+    if (status === 200) current = next;
+    expect((await login("alice", current)).response.status).toBe(200);
+    vi.useRealTimers();
+  }
+});
+
+test("TC-03-E02 TC-17-E03 登録や確認の有無が応答から分からない", async () => {
+  await createUser("verified");
+  await env.DB.prepare("UPDATE user SET email_verified = 1").run();
+  await createUser("unverified");
+  await clearMails();
+  const shape = async (response: Response) => ({
+    status: response.status,
+    body: await response.text(),
+  });
+  const resets = [];
+  for (const name of ["verified", "unverified", "nobody"])
+    resets.push(
+      await shape(
+        await send("/api/auth/request-password-reset", {
+          email: `${name}@example.com`,
+        }),
+      ),
+    );
+  expect(resets[1]).toEqual(resets[0]);
+  expect(resets[2]).toEqual(resets[0]);
+  const logins = [];
+  for (const name of ["verified", "nobody"])
+    logins.push(await shape((await login(name, "wrong-password")).response));
+  expect(logins[0].status).toBe(401);
+  expect(logins[1]).toEqual(logins[0]);
+  await vi.waitFor(async () => expect(await mails()).toHaveLength(1));
+  expect((await mails())[0].to).toBe("verified@example.com");
+});
+
 test("再設定と変更でも、パスワードは文字数で判定する", async () => {
   await createUser("alice");
   const { cookie } = await login("alice");

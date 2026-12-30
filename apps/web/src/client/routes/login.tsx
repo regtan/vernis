@@ -49,6 +49,11 @@ export function Login() {
         )}
       </Form>
       <p>
+        <Link to="/forgot-password" className={linkClass}>
+          パスワードを忘れた方
+        </Link>
+      </p>
+      <p>
         招待コードをお持ちの方は{" "}
         <Link to="/signup" className={linkClass}>
           アカウント登録

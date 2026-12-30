@@ -72,6 +72,17 @@ export function createAuth(
     },
     user: { changeEmail: { enabled: true } },
     databaseHooks: {
+      verification: {
+        create: {
+          // 標準の判定は期限ちょうどを有効とみなす。期限に達したら無効にする
+          before: async (data) => ({
+            data: {
+              ...data,
+              expiresAt: new Date(data.expiresAt.getTime() - 1),
+            },
+          }),
+        },
+      },
       user: {
         update: {
           // 未確認の利用者が変更した場合、標準では未確認のまま残る。

@@ -55,8 +55,12 @@ export function refreshSession(client: QueryClient) {
 /** 前の利用者のデータを残さない */
 export async function forgetSession(client: QueryClient) {
   await client.cancelQueries();
-  client.clear();
   client.setQueryData(sessionQuery.queryKey, null);
+  // ログイン状態は消さずに書き換える。消すと、表示中のヘッダーに反映されない
+  const [, sessionPath] = sessionQuery.queryKey;
+  client.removeQueries({
+    predicate: ({ queryKey }) => queryKey[1] !== sessionPath,
+  });
 }
 
 export function useLogout() {
