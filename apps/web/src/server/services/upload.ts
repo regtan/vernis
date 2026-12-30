@@ -19,8 +19,8 @@ export interface Upload {
   title: string;
 }
 
-/** fileを1件と、任意のtitleを読む */
-export async function readUpload(request: Request): Promise<Upload> {
+/** HTMLファイルを1件読み、残りの項目も返す */
+export async function readHtmlFile(request: Request) {
   const parts = await readMultipart(request, ({ name }, size) => {
     if (name === "file" && size > LIMITS.htmlBytes)
       throw new FileRejected(
@@ -29,24 +29,26 @@ export async function readUpload(request: Request): Promise<Upload> {
       );
     if (name !== "file" && size > FIELD_LIMIT) throw new HTTPException(400);
   });
-  const [file, ...extraFiles] = parts.filter(({ name }) => name === "file");
-  const [titlePart, ...extraTitles] = parts.filter(
-    ({ name }) => name === "title",
-  );
-  if (
-    file?.fileName === undefined ||
-    extraFiles.length > 0 ||
-    extraTitles.length > 0
-  )
+  const [file, ...extra] = parts.filter(({ name }) => name === "file");
+  if (file?.fileName === undefined || extra.length > 0)
     throw new HTTPException(400);
   const result = parseHtmlFile(file.fileName, file.bytes);
   if (!result.ok) throw new FileRejected(result.code, result.message);
+  const { fileName, bytes } = file;
+  return { fileName, bytes, html: result.html, parts };
+}
+
+/** fileを1件と、任意のtitleを読む */
+export async function readUpload(request: Request): Promise<Upload> {
+  const { fileName, bytes, html, parts } = await readHtmlFile(request);
+  const [titlePart, ...extra] = parts.filter(({ name }) => name === "title");
+  if (extra.length > 0) throw new HTTPException(400);
   const { title } = z.object({ title: optionalTitleSchema }).parse({
     title: titlePart && new TextDecoder().decode(titlePart.bytes),
   });
   return {
-    bytes: file.bytes,
-    title: title ?? titleSchema.parse(suggestTitle(result.html, file.fileName)),
+    bytes,
+    title: title ?? titleSchema.parse(suggestTitle(html, fileName)),
   };
 }
 

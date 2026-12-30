@@ -10,7 +10,8 @@ import {
   listOwnedWorks,
   renameWork,
 } from "../services/owned-works";
-import { readUpload } from "../services/upload";
+import { readHtmlFile, readUpload } from "../services/upload";
+import { addVersion, deleteVersion, isOwned } from "../services/versions";
 import { validate } from "../validate";
 
 /** 他人の作品でも、存在を知らせないため同じ応答にする */
@@ -56,6 +57,25 @@ export const workRoutes = new Hono<AuthEnv>()
   })
   .delete("/:id", async (c) =>
     (await deleteWork(c.env, c.executionCtx, c.req.param("id"), c.var.userId))
+      ? c.body(null, 204)
+      : notFound(c),
+  )
+  .post("/:id/versions", async (c) => {
+    const id = c.req.param("id");
+    // 他人の作品のために、ファイルを読んで保存しない
+    if (!(await isOwned(c.env.DB, id, c.var.userId))) return notFound(c);
+    const { bytes } = await readHtmlFile(c.req.raw);
+    const version = await addVersion(c.env, id, c.var.userId, bytes);
+    return version ? c.json(version, 201) : notFound(c);
+  })
+  .delete("/:id/versions/:versionNo{[1-9][0-9]{0,8}}", async (c) =>
+    (await deleteVersion(
+      c.env,
+      c.executionCtx,
+      c.req.param("id"),
+      c.var.userId,
+      Number(c.req.param("versionNo")),
+    ))
       ? c.body(null, 204)
       : notFound(c),
   );
