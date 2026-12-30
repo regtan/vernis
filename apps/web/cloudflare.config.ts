@@ -9,8 +9,13 @@ export default () => ({
     name: local.name,
     compatibilityDate: local.compatibility_date,
     entrypoint,
+    assets: {
+      runWorkerFirst: true,
+      notFoundHandling: "single-page-application",
+    },
     exports: { ContentResolver: { type: "worker" } },
     env: {
+      ASSETS: { type: "assets" },
       APP_ORIGIN: { type: "text", value: local.vars.APP_ORIGIN },
       CONTENT_ORIGIN: { type: "text", value: local.vars.CONTENT_ORIGIN },
       [db.binding]: { type: "d1", name: db.database_name, id: db.database_id },

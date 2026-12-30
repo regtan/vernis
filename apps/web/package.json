@@ -8,10 +8,13 @@
     "dev": "vite"
   },
   "dependencies": {
+    "@hono/zod-validator": "~0.9.3",
     "@vernis/shared": "workspace:*",
     "drizzle-orm": "0.45.4",
+    "hono": "~5.0.6",
     "react": "~19.3.0",
-    "react-dom": "~19.3.0"
+    "react-dom": "~19.3.0",
+    "zod": "~4.6.6"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "~2.2.0",

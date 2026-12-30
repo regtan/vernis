@@ -1,11 +1,6 @@
-import "@vernis/shared";
 import { WorkerEntrypoint } from "cloudflare:workers";
 
-interface Env {
-  DB: D1Database;
-  WORKS_BUCKET: R2Bucket;
-  SMOKE?: string;
-}
+import { createApp, type Env } from "./routes/api";
 
 export class ContentResolver extends WorkerEntrypoint<Env> {
   async resolve(contentKey: string): Promise<{ objectKey: string } | null> {
@@ -16,25 +11,25 @@ export class ContentResolver extends WorkerEntrypoint<Env> {
   }
 }
 
-export default {
-  async fetch(request, env) {
-    const id = new URL(request.url).pathname.match(
-      /^\/__smoke\/([a-f0-9-]{36})$/,
-    )?.[1];
-    if (env.SMOKE !== "1" || !id) return new Response(null, { status: 404 });
-    const objectKey = `smoke/${crypto.randomUUID()}`;
-    await env.DB.exec(
-      "CREATE TABLE IF NOT EXISTS smoke (id TEXT PRIMARY KEY, objectKey TEXT NOT NULL)",
-    );
-    await env.WORKS_BUCKET.put(objectKey, `配信 ${id}`);
-    try {
-      await env.DB.prepare("INSERT INTO smoke VALUES (?, ?)")
-        .bind(id, objectKey)
-        .run();
-    } catch (error) {
-      await env.WORKS_BUCKET.delete(objectKey);
-      throw error;
-    }
-    return new Response(`本体 ${id}`);
-  },
-} satisfies ExportedHandler<Env>;
+const app = createApp().get("/__smoke/:id", async (c) => {
+  const { env } = c;
+  const id = c.req.param("id");
+  if (env.SMOKE !== "1" || !/^[a-f0-9-]{36}$/.test(id))
+    return c.body(null, 404);
+  const objectKey = `smoke/${crypto.randomUUID()}`;
+  await env.DB.exec(
+    "CREATE TABLE IF NOT EXISTS smoke (id TEXT PRIMARY KEY, objectKey TEXT NOT NULL)",
+  );
+  await env.WORKS_BUCKET.put(objectKey, `配信 ${id}`);
+  try {
+    await env.DB.prepare("INSERT INTO smoke VALUES (?, ?)")
+      .bind(id, objectKey)
+      .run();
+  } catch (error) {
+    await env.WORKS_BUCKET.delete(objectKey);
+    throw error;
+  }
+  return new Response(`本体 ${id}`);
+});
+export type AppType = typeof app;
+export default app;

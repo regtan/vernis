@@ -27,9 +27,7 @@ test("TC-15-03 配信が本体のD1照会結果を使ってR2から読み取る"
   const response = await env.CONTENT.fetch(url);
   expect(response.status).toBe(200);
   expect(await response.text()).toBe(`配信 ${id}`);
-  await expect(exports.default.fetch(url)).rejects.toThrow(
-    "UNIQUE constraint failed",
-  );
+  expect((await exports.default.fetch(url)).status).toBe(500);
   const objects = await env.WORKS_BUCKET.list({ prefix: "smoke/" });
   expect(objects.objects.map((object) => object.key)).toEqual([row?.objectKey]);
 });
@@ -49,5 +47,7 @@ test("配信の疎通用経路はテスト時だけ有効になる", async () =>
     (await content.fetch(new Request(url), { ...bindings, SMOKE: undefined }))
       .status,
   ).toBe(404);
-  expect((await exports.default.fetch("http://localhost/")).status).toBe(404);
+  expect(
+    (await exports.default.fetch("http://localhost/__smoke/invalid")).status,
+  ).toBe(404);
 });

@@ -11,6 +11,7 @@ const workers = [
   "apps/**/src/**/*.workers.test.ts",
   "apps/content/src/bindings.test.ts",
   "apps/web/src/server/db/migrations.test.ts",
+  "apps/web/src/server/pagination.test.ts",
 ];
 const content = unstable_readConfig({ config: "apps/content/wrangler.jsonc" });
 const [bucket] = content.r2_buckets;
