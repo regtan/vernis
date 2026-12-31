@@ -119,6 +119,7 @@ Dropsのサムネイルは配信URLを1280×800のiframeで遅延読み込みし
 
 ## 本体のセキュリティ 🟡
 
+- `APP_ORIGIN` がHTTPSなら、HTTPのGET・HEADは同じパスとクエリで `APP_ORIGIN` へ308転送し、それ以外は本文を読まず403で拒否する。HTTPS応答には `Strict-Transport-Security: max-age=2592000` を付ける
 - 本体の全応答に `X-Content-Type-Options: nosniff` を付ける。認証を含むAPIの全応答に `Cache-Control: private, no-store` を付け、画面ファイルのキャッシュ設定は維持する
 - 認証を含むAPIの本文はHonoの `bodyLimit` で64KB（65,536バイト）までとする。作品投稿と版追加のPOSTだけは項目ごとに制限し、`file`・`title` の重複はヘッダーを読んだ時点で拒否する
 - IP単位の回数制限はBetter Authと同じ `normalizeIP` でIPv6を先頭64ビットにまとめ、IPv4射影アドレスはIPv4として扱う

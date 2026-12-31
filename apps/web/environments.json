@@ -2,9 +2,12 @@
   "staging": {
     "name": "vernis-web-staging",
     "appOrigin": "https://staging.vernis.cc",
-    "contentOrigin": null,
+    "contentOrigin": "https://vernis-content-staging.regtan.workers.dev",
     "mailFrom": "noreply@vernis.cc",
-    "database": { "name": "vernis-staging", "id": null },
+    "database": {
+      "name": "vernis-staging",
+      "id": "7a991bcb-c514-4cb8-9896-910e79c63105"
+    },
     "bucket": "vernis-works-staging",
     "rateLimitPrefix": "2"
   },

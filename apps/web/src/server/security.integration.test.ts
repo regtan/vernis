@@ -737,3 +737,76 @@ test("TC-17-03 推測されると困る値は、暗号論的な乱数だけか�
   }
   source.mockRestore();
 });
+
+const secureOrigin = "https://app.example";
+const secureEnv = { ...env, APP_ORIGIN: secureOrigin };
+
+test.each(["GET", "HEAD"])(
+  "HTTPの%sは本体の同じパスとクエリへ移す",
+  async (method) => {
+    const path = "/api/missing?q=a%2Fb&q=2";
+    const response = await createApp().request(
+      `http://other.example${path}`,
+      { method },
+      secureEnv,
+    );
+    expect(response.status).toBe(308);
+    expect(response.headers.get("Location")).toBe(secureOrigin + path);
+    expect(response.headers.has("Strict-Transport-Security")).toBe(false);
+  },
+);
+
+test("二重スラッシュで始まるパスでも本体に移す", async () => {
+  const response = await createApp().request(
+    "http://app.example//evil.example/path",
+    {},
+    secureEnv,
+  );
+  expect(response.status).toBe(308);
+  expect(response.headers.get("Location")).toBe(
+    `${secureOrigin}//evil.example/path`,
+  );
+});
+
+test("HTTPのPOSTは本文を読まずに拒否し、DBを変更しない", async () => {
+  const before = await snapshot();
+  const request = new Request(`http://app.example${s.shared}/comments`, {
+    method: "POST",
+    headers: { Origin: secureOrigin, "Content-Type": "application/json" },
+    body: JSON.stringify({ body: "感想", versionNo: 1, guestName: "ゲストB" }),
+  });
+  const response = await createApp().fetch(request, secureEnv);
+  expect(response.status).toBe(403);
+  expect(response.headers.has("Location")).toBe(false);
+  expect(request.bodyUsed).toBe(false);
+  expect(await snapshot()).toEqual(before);
+});
+
+test("本体がHTTPSならHTTPSのエラー応答にもHSTSを付ける", async () => {
+  const response = await createApp().request(
+    `${secureOrigin}/api/missing`,
+    {},
+    secureEnv,
+  );
+  expect(response.status).toBe(404);
+  expect(response.headers.get("Strict-Transport-Security")).toBe(
+    "max-age=2592000",
+  );
+});
+
+test.each(["http", "https"])(
+  "本体がHTTPなら%sでも転送せずHSTSを付けない",
+  async (protocol) => {
+    const response = await createApp().request(
+      `${protocol}://localhost/api/missing`,
+      {},
+      {
+        ...env,
+        APP_ORIGIN: "http://localhost",
+      },
+    );
+    expect(response.status).toBe(404);
+    expect(response.headers.has("Location")).toBe(false);
+    expect(response.headers.has("Strict-Transport-Security")).toBe(false);
+  },
+);
