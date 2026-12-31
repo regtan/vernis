@@ -1,7 +1,14 @@
 import { env, exports } from "cloudflare:workers";
 import { type Comment, commentSchema, type Page } from "@vernis/shared";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
-import { cookieOf, createUser, login, nextIp, send } from "../auth/test-auth";
+import {
+  avoidLimitReset,
+  cookieOf,
+  createUser,
+  login,
+  nextIp,
+  send,
+} from "../auth/test-auth";
 import { migrateDb, resetDb } from "../db/test-db";
 import {
   codeOf,
@@ -210,6 +217,7 @@ test("非公開の作品では、取得も投稿も削除もできない", async
 });
 
 test("コメントの投稿と削除を、同じIPアドレスの回数制限で数える", async () => {
+  await avoidLimitReset();
   const ip = nextIp();
   const input = { body: "感想", versionNo: 1, guestName: "ゲストA" };
   expect((await send(comments, input, { ip })).status).toBe(201);
@@ -224,7 +232,7 @@ test("コメントの投稿と削除を、同じIPアドレスの回数制限で
   }
   expect(await count("comment")).toBe(1);
   expect((await send(comments, undefined, { ip })).status).toBe(200);
-});
+}, 15_000);
 
 test("Unicodeエスケープした1000文字のコメントを受け付ける", async () => {
   const response = await exports.default.fetch(env.APP_ORIGIN + comments, {
