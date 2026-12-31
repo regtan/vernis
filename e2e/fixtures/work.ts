@@ -22,8 +22,16 @@ const headers = { Origin: origin };
 
 /** 登録した投稿者として、画面を通さずに作品を操作する */
 export async function publish(page: Page, ...versions: string[]) {
-  await signup(page, newAccount());
-  await expect(heading(page, "作品一覧")).toBeVisible();
+  return publishAs(page, newAccount(), ...versions);
+}
+
+export async function publishAs(
+  page: Page,
+  account: ReturnType<typeof newAccount>,
+  ...versions: string[]
+) {
+  await signup(page, account);
+  await expect(heading(page, "Drops")).toBeVisible();
   const call = async (
     method: "post" | "delete",
     path: string,
@@ -62,7 +70,14 @@ export const workFrame = (page: Page) =>
 export const comments = (page: Page) =>
   page.getByRole("list", { name: "コメントの一覧" }).getByRole("listitem");
 
+export async function openFeedback(page: Page) {
+  const toggle = page.locator('button[aria-controls="feedback-panel"]');
+  if ((await toggle.getAttribute("aria-expanded")) === "false")
+    await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+}
 export async function postComment(page: Page, body: string, name?: string) {
+  await openFeedback(page);
   if (name !== undefined)
     await page.getByLabel("名前", { exact: true }).fill(name);
   await page.getByLabel("コメントの本文").fill(body);
@@ -74,6 +89,7 @@ export const reaction = (page: Page, label: string, count: number) =>
 
 /** 確定した件数で確かめられるよう、応答を待つ */
 export async function react(page: Page, label: string, count: number) {
+  await openFeedback(page);
   const response = page.waitForResponse(
     (r) => /\/reactions\/\w+$/.test(r.url()) && r.request().method() !== "GET",
   );

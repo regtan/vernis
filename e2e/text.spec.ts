@@ -1,6 +1,11 @@
 import type { Page } from "@playwright/test";
 import { expect, heading, newAccount, signup, test } from "./fixtures/account";
-import { comments, openAsGuest, postComment } from "./fixtures/work";
+import {
+  comments,
+  openAsGuest,
+  openFeedback,
+  postComment,
+} from "./fixtures/work";
 
 const script = (name: string) => `<script>${name}=1</script>`;
 const ownerName = script("owner");
@@ -23,7 +28,7 @@ test("TC-17-E01 名前、本文、タイトルのタグは、文字のまま表�
   newContext,
 }) => {
   await signup(page, { ...newAccount(), displayName: ownerName });
-  await expect(heading(page, "作品一覧")).toBeVisible();
+  await expect(heading(page, "Drops")).toBeVisible();
   await page.goto("/works/new");
   await page.getByLabel("HTMLファイル").setInputFiles({
     name: "a.html",
@@ -31,7 +36,7 @@ test("TC-17-E01 名前、本文、タイトルのタグは、文字のまま表�
     buffer: Buffer.from("<p>作品"),
   });
   await page.getByLabel("タイトル").fill(title);
-  await page.getByRole("button", { name: "投稿する" }).click();
+  await page.getByRole("button", { name: "Dropする" }).click();
   await expect(page.getByText(`「${title}」を投稿しました`)).toBeVisible();
   const list = await (await page.request.get("/api/v1/works")).json();
   const { shareUrl } = list.items[0];
@@ -42,6 +47,7 @@ test("TC-17-E01 名前、本文、タイトルのタグは、文字のまま表�
   await expect(heading(guest, title)).toBeVisible();
   await expect(guest.getByText(ownerName).first()).toBeVisible();
   expect(await guest.title()).toContain(title);
+  await openFeedback(guest);
   await expect(comments(guest)).toContainText(guestName);
   expect(await comments(guest).innerText()).toContain(body);
   await page.goto("/works");

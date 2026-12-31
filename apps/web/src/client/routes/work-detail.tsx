@@ -51,14 +51,14 @@ const mutationKey = (id: string) => ["work", id];
 
 export function WorkDetail() {
   const { id } = useParams({ from: "/protected/works/$id" });
-  usePageTitle("作品の管理");
+  usePageTitle("Edit Drop");
   const detail = useQuery(workQuery(id));
   const busy = useIsMutating({ mutationKey: mutationKey(id) }) > 0;
   // 表示中に別の画面で削除されると、前のデータが残ったまま404になる
   if (detail.error instanceof ApiFailure && detail.error.status === 404)
     return (
       <NotFound
-        title="作品が見つかりません"
+        title="Dropが見つかりません"
         description="削除されたか、URLが間違っている可能性があります。"
       />
     );
@@ -67,9 +67,11 @@ export function WorkDetail() {
     <div className="mx-auto max-w-2xl space-y-8 py-4 sm:py-8">
       <div className="space-y-3">
         <Link to="/works" className={`inline-block ${linkClass}`}>
-          作品一覧へ
+          Dropsへ戻る
         </Link>
-        <h1 className="text-2xl font-bold">作品の管理</h1>
+        <h1 lang="en" className="text-2xl font-bold">
+          Edit Drop
+        </h1>
       </div>
       {detail.isPending && <Loading />}
       {detail.isError && (
@@ -82,7 +84,7 @@ export function WorkDetail() {
         <>
           {work.hidden && (
             <p className="rounded-md border border-danger px-4 py-3 leading-relaxed">
-              この作品は、運営者が非公開にしています。共有URLを開いても表示されません。
+              このDropは、運営者が非公開にしています。共有URLを開いても表示されません。
             </p>
           )}
           <CopyUrl url={work.shareUrl} title={work.title} showUrl />
@@ -124,7 +126,7 @@ function TitleSection({ work, busy }: SectionProps) {
       >
         {(errors, pending) => (
           <Field
-            label="作品のタイトル"
+            label="Dropのタイトル"
             name="title"
             hint={`${LIMITS.titleChars}文字まで`}
             defaultValue={work.title}
@@ -172,11 +174,12 @@ function VersionSection({ work, busy }: SectionProps) {
         id="versions"
         ref={heading}
         tabIndex={-1}
+        lang="en"
         className="text-xl font-bold"
       >
-        版
+        rev
       </h2>
-      {deleted !== null && <Success>v{deleted}を削除しました。</Success>}
+      {deleted !== null && <Success>rev{deleted}を削除しました。</Success>}
       {remove.isError &&
         !target &&
         (gone ? (
@@ -184,7 +187,8 @@ function VersionSection({ work, busy }: SectionProps) {
             role="alert"
             className="rounded-md border border-danger px-4 py-3 leading-relaxed"
           >
-            この版はすでに削除されています。最新の版はv{work.latestVersionNo}
+            このrevはすでに削除されています。最新のrevはrev
+            {work.latestVersionNo}
             です。
           </p>
         ) : (
@@ -198,7 +202,7 @@ function VersionSection({ work, busy }: SectionProps) {
           >
             <div className="grow">
               <p className="font-semibold">
-                v{version.versionNo}
+                rev{version.versionNo}
                 {version.versionNo === work.latestVersionNo && (
                   <span className="ml-3 font-normal">最新</span>
                 )}
@@ -215,7 +219,7 @@ function VersionSection({ work, busy }: SectionProps) {
               <Button
                 variant="secondary"
                 disabled={busy}
-                aria-label={`v${version.versionNo}を削除する`}
+                aria-label={`rev${version.versionNo}を削除する`}
                 onClick={() => {
                   remove.reset();
                   setDeleted(null);
@@ -230,19 +234,19 @@ function VersionSection({ work, busy }: SectionProps) {
       </ul>
       {active.length === 1 && (
         <p>
-          最後の版は削除できません。公開をやめるには、作品を削除してください。
+          最後のrevは削除できません。公開をやめるには、Dropを削除してください。
         </p>
       )}
       {target && (
         <ConfirmDialog
-          title={`v${target.versionNo}を削除しますか`}
+          title={`rev${target.versionNo}を削除しますか`}
           confirmLabel="削除する"
           pending={remove.isPending}
           error={remove.error}
           onConfirm={() => remove.mutate(target.versionNo)}
           onClose={() => setTarget(null)}
         >
-          この版は表示できなくなります。元には戻せません。この版へのコメントは残ります。
+          このrevは表示できなくなります。元には戻せません。このrevへのコメントは残ります。
         </ConfirmDialog>
       )}
     </section>
@@ -259,20 +263,20 @@ function AddVersionSection({ work, busy }: SectionProps) {
   return (
     <section aria-labelledby="add-version" className={sectionClass}>
       <h2 id="add-version" className="text-xl font-bold">
-        版を追加する
+        revを追加する
       </h2>
-      <p>共有URLは変わりません。追加した版が最新として表示されます。</p>
+      <p>共有URLは変わりません。追加したrevが最新として表示されます。</p>
       {full && (
         <p>
-          版が上限の{LIMITS.activeVersionsPerWork}
-          個に達しています。追加するには、不要な版を削除してください。
+          revが上限の{LIMITS.activeVersionsPerWork}
+          個に達しています。追加するには、不要なrevを削除してください。
         </p>
       )}
       <Form
         schema={versionForm}
         mutationKey={mutationKey(work.id)}
         disabled={busy || full}
-        submitLabel="版を追加する"
+        submitLabel="revを追加する"
         pendingLabel="送信中"
         toFieldErrors={uploadErrors}
         submit={async () => {
@@ -300,7 +304,7 @@ function AddVersionSection({ work, busy }: SectionProps) {
           />
         )}
       </Form>
-      {added !== null && <Success>v{added}を追加しました。</Success>}
+      {added !== null && <Success>rev{added}を追加しました。</Success>}
     </section>
   );
 }
@@ -324,9 +328,9 @@ function DeleteSection({ work, busy }: SectionProps) {
   return (
     <section aria-labelledby="delete" className={sectionClass}>
       <h2 id="delete" className="text-xl font-bold">
-        作品を削除する
+        Dropを削除する
       </h2>
-      <p>すべての版、コメント、リアクションが消えます。</p>
+      <p>すべてのrev、コメント、リアクションが消えます。</p>
       <Button
         variant="danger"
         disabled={busy}
@@ -335,11 +339,11 @@ function DeleteSection({ work, busy }: SectionProps) {
           setOpen(true);
         }}
       >
-        作品を削除する
+        Dropを削除する
       </Button>
       {open && (
         <ConfirmDialog
-          title="作品を削除しますか"
+          title="Dropを削除しますか"
           confirmLabel="削除する"
           pending={remove.isPending}
           error={remove.error}
@@ -347,7 +351,7 @@ function DeleteSection({ work, busy }: SectionProps) {
           onClose={() => setOpen(false)}
         >
           <span className="wrap-anywhere">「{work.title}」</span>
-          を削除します。すべての版、コメント、リアクションが消え、共有URLも使えなくなります。元には戻せません。
+          を削除します。すべてのrev、コメント、リアクションが消え、共有URLも使えなくなります。元には戻せません。
         </ConfirmDialog>
       )}
     </section>

@@ -1,13 +1,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
 import type { SharedWork as Work } from "@vernis/shared";
-import { useState } from "react";
+import { useContext, useState } from "react";
+import { createPortal } from "react-dom";
 import { ApiFailure } from "../api";
 import { Button } from "../components/Button";
-import { Comments } from "../components/Comments";
-import { inputClass } from "../components/Field";
-import { SplitLayout } from "../components/Layout";
-import { Reactions } from "../components/Reactions";
+import { Feedback } from "../components/Feedback";
+import { HeaderSlot } from "../components/Layout";
 import { ErrorNotice, Loading, NotFound } from "../components/Status";
 import { WorkFrame } from "../components/WorkFrame";
 import { refreshShared, sharedQuery } from "../shared";
@@ -22,8 +21,8 @@ export function SharedWork() {
   if (error instanceof ApiFailure && error.status === 404)
     return (
       <NotFound
-        title="作品を表示できません"
-        description="作品が削除されたか、非公開になったか、URLが間違っている可能性があります。"
+        title="Dropを表示できません"
+        description="Dropが削除されたか、非公開になったか、URLが間違っている可能性があります。"
       />
     );
   if (isPending || (isFetching && !isFetchedAfterMount)) return <Loading />;
@@ -34,9 +33,9 @@ export function SharedWork() {
 
 function Viewer({ shareId, work }: { shareId: string; work: Work }) {
   usePageTitle(work.title);
-  const [autoRefresh, setAutoRefresh] = useState(true);
-  useFeedRefresh(shareId, autoRefresh);
+  const slot = useContext(HeaderSlot);
   const client = useQueryClient();
+  useFeedRefresh(shareId);
   // 見ている間に版が増えても、表示は切り替えない
   const [versionNo, setVersionNo] = useState(work.latestVersionNo);
   const version = work.versions.find((v) => v.versionNo === versionNo);
@@ -46,82 +45,97 @@ function Viewer({ shareId, work }: { shareId: string; work: Work }) {
   };
   const latestButton = (
     <Button variant="secondary" onClick={() => select(work.latestVersionNo)}>
-      最新の版を見る
+      最新のrevを見る
     </Button>
   );
   return (
-    <div className="space-y-5">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold wrap-anywhere">{work.title}</h1>
-        <p className="text-muted wrap-anywhere">投稿者 {work.ownerName}</p>
-      </div>
-      <SplitLayout
-        aside={
-          <div className="space-y-8">
-            <Reactions shareId={shareId} />
-            <label className="flex min-h-11 items-center gap-3">
-              <input
-                type="checkbox"
-                className="size-5 shrink-0 accent-lacquer"
-                checked={autoRefresh}
-                onChange={(event) => setAutoRefresh(event.target.checked)}
-              />
-              他の人の反応を自動で表示する
-            </label>
-            <Comments
-              shareId={shareId}
-              versionNo={versionNo}
-              versionDeleted={!version}
-            />
-          </div>
-        }
-      >
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm">
-              投稿者が作った内容です。パスワードや個人情報を入力しないでください。
-            </p>
-            <label className="flex items-center gap-2 font-semibold">
-              版
+    <div className="shared-viewer flex min-w-0 flex-1 flex-col">
+      {slot &&
+        createPortal(
+          <div className="flex items-center gap-2 border-l border-line pl-2 text-sm sm:gap-4 sm:pl-4">
+            <div className="min-w-0 sm:flex sm:items-center sm:gap-3">
+              <h1 className="truncate font-bold" title={work.title}>
+                {work.title}
+              </h1>
+              <p
+                className="truncate text-xs text-muted sm:text-sm"
+                title={work.ownerName}
+              >
+                <span className="sr-only">投稿者 </span>
+                {work.ownerName}
+              </p>
+            </div>
+            <label className="relative shrink-0 rounded-md has-focus-visible:outline-2 has-focus-visible:outline-offset-2">
+              <span className="sr-only" lang="en">
+                rev
+              </span>
+              <span
+                aria-hidden="true"
+                className="flex min-h-11 items-center gap-1 rounded-md border border-field bg-white px-2 sm:hidden"
+              >
+                rev{versionNo}
+                <svg
+                  aria-hidden="true"
+                  width="12"
+                  height="12"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <path d="M3 6l5 5 5-5" />
+                </svg>
+              </span>
               <select
-                className={inputClass}
+                className="min-h-11 rounded-md border border-field bg-white px-2 max-sm:absolute max-sm:inset-0 max-sm:w-full max-sm:opacity-0"
                 value={versionNo}
                 onChange={(event) => select(Number(event.target.value))}
               >
                 {!version && (
                   <option value={versionNo} disabled>
-                    v{versionNo}（削除済み）
+                    rev{versionNo}（削除済み）
                   </option>
                 )}
                 {work.versions.toReversed().map((v) => (
                   <option key={v.versionNo} value={v.versionNo}>
-                    v{v.versionNo}
+                    rev{v.versionNo}
                     {v.versionNo === work.latestVersionNo && "（最新）"}
                   </option>
                 ))}
               </select>
             </label>
-          </div>
-          {version && versionNo !== work.latestVersionNo && (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-line bg-surface px-4 py-3">
-              <p role="status">過去の版（v{versionNo}）を表示しています。</p>
-              {latestButton}
-            </div>
-          )}
-          {version ? (
-            <WorkFrame
-              key={version.contentUrl}
-              url={version.contentUrl}
-              title={work.title}
-            />
-          ) : (
-            <div className="space-y-3 rounded-md border border-danger px-4 py-6">
-              <p role="alert">この版（v{versionNo}）は削除されました。</p>
-              {latestButton}
-            </div>
-          )}
+          </div>,
+          slot,
+        )}
+      <p className="shrink-0 bg-surface px-3 py-0.5 text-xs text-muted sm:px-4">
+        <span className="sr-only sm:not-sr-only">投稿者が作った内容です。</span>
+        パスワードや個人情報を入力しないでください。
+      </p>
+      {version && versionNo !== work.latestVersionNo && (
+        <div className="flex flex-wrap items-center shrink-0 gap-x-4 bg-surface px-4 text-sm">
+          <p role="status">過去のrev{versionNo}を表示しています。</p>
+          {latestButton}
         </div>
-      </SplitLayout>
+      )}
+      {version ? (
+        <WorkFrame
+          key={version.contentUrl}
+          url={version.contentUrl}
+          title={work.title}
+        />
+      ) : (
+        <div className="flex-1 space-y-3 rounded-md border border-danger px-4 py-6">
+          <p role="alert">rev{versionNo}は削除されました。</p>
+          {latestButton}
+        </div>
+      )}
+      <Feedback
+        title={work.title}
+        ownerName={work.ownerName}
+        shareId={shareId}
+        versionNo={versionNo}
+        versionDeleted={!version}
+      />
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { env, exports } from "cloudflare:workers";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { createAuth } from "../auth/config";
 import {
+  avoidLimitReset,
   cookieOf,
   createUser,
   nextIp,
@@ -86,6 +87,7 @@ test("最初の投稿者が登録でき、そのままログイン状態にな�
 });
 
 test("Origin違反、入力の誤り、回数超過では招待を使わない", async () => {
+  await avoidLimitReset();
   const { code, id } = await invite();
   const denied = await exports.default.fetch(`${origin}/api/v1/signup`, {
     method: "POST",
@@ -108,7 +110,7 @@ test("Origin違反、入力の誤り、回数超過では招待を使わない",
   expect(await codeOf(limited)).toBe("RATE_LIMITED");
   expect(await invitation(id)).toEqual(unused);
   expect(await users()).toEqual([]);
-});
+}, 15_000);
 
 test("TC-01-E01 TC-01-E03 IDかメールの重複では、招待を未使用のまま残す", async () => {
   await createUser("alice");

@@ -26,6 +26,12 @@ export async function createUser(username: string, password = PASSWORD) {
 let address = 0;
 export const nextIp = () => `192.0.2.${++address}`;
 
+/** 回数制限は毎分0秒に戻る。数えている途中で戻らないよう、近ければ過ぎるまで待つ */
+export async function avoidLimitReset() {
+  const left = 60_000 - (Date.now() % 60_000);
+  if (left < 5_000) await new Promise((done) => setTimeout(done, left + 50));
+}
+
 export function send(
   path: string,
   body?: unknown,

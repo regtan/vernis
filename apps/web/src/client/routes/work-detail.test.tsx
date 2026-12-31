@@ -86,20 +86,22 @@ const confirm = (name = "削除する") =>
 test("有効な版が1件なら、版は削除できず作品の削除を案内する", async () => {
   serve({ versions: [version(1), version(2, true)] });
   showApp("/works/w1", alice);
-  await screen.findByText(/最後の版は削除できません/);
+  await screen.findByText(/最後のrevは削除できません/);
   screen.getByText("削除済み");
-  expect(screen.queryByRole("button", { name: /^v\d+を削除する$/ })).toBeNull();
-  expect(button("版を追加する").disabled).toBe(false);
+  expect(
+    screen.queryByRole("button", { name: /^rev\d+を削除する$/ }),
+  ).toBeNull();
+  expect(button("revを追加する").disabled).toBe(false);
 });
 
 test("有効な版が20件なら、追加できず不要な版の削除を案内する", async () => {
   const deleted = [version(21, true), version(22, true)];
   serve({ versions: [...versions(20), ...deleted], latestVersionNo: 20 });
   showApp("/works/w1", alice);
-  await screen.findByText(/不要な版を削除してください/);
-  expect(button("版を追加する").disabled).toBe(true);
+  await screen.findByText(/不要なrevを削除してください/);
+  expect(button("revを追加する").disabled).toBe(true);
   expect(
-    screen.getAllByRole("button", { name: /^v\d+を削除する$/ }),
+    screen.getAllByRole("button", { name: /^rev\d+を削除する$/ }),
   ).toHaveLength(20);
   screen.getByText(/機密情報を載せないでください/);
 });
@@ -110,11 +112,11 @@ test("TC-07-02 保存したタイトルが、一覧にも反映される", async
     return Response.json(state);
   });
   const { router } = showApp("/works/w1", alice);
-  await screen.findByLabelText("作品のタイトル");
-  fill("作品のタイトル", "　");
+  await screen.findByLabelText("Dropのタイトル");
+  fill("Dropのタイトル", "　");
   click("保存する");
   await screen.findByText("1〜100文字で入力してください");
-  fill("作品のタイトル", "夜");
+  fill("Dropのタイトル", "夜");
   click("保存する");
   await screen.findByText("タイトルを保存しました。");
   button("「夜」のURLをコピーする");
@@ -132,16 +134,16 @@ test("保存に失敗しても入力が残り、処理中は他の操作を止�
       }),
   );
   showApp("/works/w1", alice);
-  await screen.findByLabelText("作品のタイトル");
-  fill("作品のタイトル", "夜");
+  await screen.findByLabelText("Dropのタイトル");
+  fill("Dropのタイトル", "夜");
   click("保存する");
   await waitFor(() => expect(button("保存中").disabled).toBe(true));
-  for (const name of ["v1を削除する", "版を追加する", "作品を削除する"])
+  for (const name of ["rev1を削除する", "revを追加する", "Dropを削除する"])
     expect(button(name).disabled).toBe(true);
   await act(async () => reply(failure(500, "INTERNAL_ERROR")));
   await screen.findByRole("alert");
-  await waitFor(() => expect(button("作品を削除する").disabled).toBe(false));
-  expect(screen.getByLabelText<HTMLInputElement>("作品のタイトル").value).toBe(
+  await waitFor(() => expect(button("Dropを削除する").disabled).toBe(false));
+  expect(screen.getByLabelText<HTMLInputElement>("Dropのタイトル").value).toBe(
     "夜",
   );
 });
@@ -159,18 +161,18 @@ test("別の画面との競合は、一覧を取り直して理由を示す", as
   });
   showApp("/works/w1", alice);
   await screen.findByText("最新");
-  click("v1を削除する");
+  click("rev1を削除する");
   confirm();
-  await screen.findByText(/すでに削除されています。最新の版はv3です/);
+  await screen.findByText(/すでに削除されています。最新のrevはrev3です/);
   expect(screen.queryByRole("dialog")).toBeNull();
-  await waitFor(() => expect(button("v3を削除する").disabled).toBe(false));
-  click("v3を削除する");
+  await waitFor(() => expect(button("rev3を削除する").disabled).toBe(false));
+  click("rev3を削除する");
   confirm();
   await waitFor(() =>
-    expect(screen.getByRole("alert").textContent).toContain("最後の版"),
+    expect(screen.getByRole("alert").textContent).toContain("最後のrev"),
   );
   // 理由に加えて、版の一覧の案内も変わる
-  expect(await screen.findAllByText(/最後の版は削除できません/)).toHaveLength(
+  expect(await screen.findAllByText(/最後のrevは削除できません/)).toHaveLength(
     2,
   );
 });
@@ -181,14 +183,14 @@ test("作品の削除は、取り消すと送らず、確定すると一覧か�
     return new Response(null, { status: 204 });
   });
   const { router } = showApp("/works/w1", alice);
-  await screen.findByRole("button", { name: "作品を削除する" });
-  click("作品を削除する");
+  await screen.findByRole("button", { name: "Dropを削除する" });
+  click("Dropを削除する");
   expect(screen.getByRole("dialog").textContent).toContain("「星空」");
   confirm("やめる");
   expect(server.sent).toEqual([]);
-  click("作品を削除する");
+  click("Dropを削除する");
   confirm();
-  await screen.findByText("作品はまだありません。");
+  await screen.findByText("Dropはまだありません。");
   expect(router.state.location.pathname).toBe("/works");
   expect(server.sent).toEqual(["DELETE /api/v1/works/w1"]);
 });
@@ -196,17 +198,17 @@ test("作品の削除は、取り消すと送らず、確定すると一覧か�
 test("別の画面で作品が消えていたら、見つからないと示す", async () => {
   const server = serve({});
   showApp("/works/w1", alice);
-  await screen.findByRole("button", { name: "作品を削除する" });
+  await screen.findByRole("button", { name: "Dropを削除する" });
   server.work = undefined;
   click("保存する");
-  await screen.findByRole("heading", { name: "作品が見つかりません" });
+  await screen.findByRole("heading", { name: "Dropが見つかりません" });
 });
 
 test("非公開の作品も管理でき、公開に戻す操作はない", async () => {
   serve({ hidden: true, versions: versions(2), latestVersionNo: 2 });
   showApp("/works/w1", alice);
   await screen.findByText(/運営者が非公開にしています/);
-  for (const name of ["保存する", "v2を削除する", "作品を削除する"])
+  for (const name of ["保存する", "rev2を削除する", "Dropを削除する"])
     expect(button(name).disabled).toBe(false);
   expect(screen.queryByRole("button", { name: /公開/ })).toBeNull();
 });

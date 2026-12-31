@@ -66,7 +66,7 @@ export function Signup() {
             <Field
               label="表示名"
               name="displayName"
-              hint="作品やコメントに表示します。30文字まで"
+              hint="Dropやコメントに表示します。30文字まで"
               autoComplete="nickname"
               error={errors.displayName}
             />

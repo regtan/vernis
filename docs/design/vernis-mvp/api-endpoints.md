@@ -101,6 +101,8 @@
 
 **関連要件**: REQ-022。自分の作品の `Page<OwnedWork>` を新しい順に返す。
 
+`OwnedWork`（作成・詳細・改名を含む）の `contentUrl` は、削除されていない最大の版番号（`latestVersionNo`）の配信URL `${CONTENT_ORIGIN}/v/${contentKey}`。非公開時は `null`。
+
 ### POST `/api/v1/works` 🔵
 
 **関連要件**: REQ-020, REQ-021, REQ-106, REQ-107, EDGE-001

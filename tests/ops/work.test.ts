@@ -73,7 +73,7 @@ test("対象や環境が違うとき、確認を断ったときは書き込ま�
   const missing = setup(undefined);
   await expect(
     setHidden(missing.target, missing.io, url, true),
-  ).rejects.toThrow("作品が見つかりません");
+  ).rejects.toThrow("Dropが見つかりません");
   const refused = setup(work);
   refused.io.confirm.mockResolvedValue(false);
   expect(await setHidden(refused.target, refused.io, url, true)).toBe(false);

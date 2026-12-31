@@ -104,15 +104,20 @@ test("登録の重複を該当する欄に示し、送信中は再送しない",
 test("ログアウトに失敗したら、終了扱いにしない", async () => {
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("raw")));
   const { client, router } = showApp("/works", alice);
+  fireEvent.click(await screen.findByRole("button", { name: "メニュー" }));
   fireEvent.click(await screen.findByRole("button", { name: "ログアウト" }));
   await screen.findByRole("alert");
+  fireEvent.click(screen.getByRole("button", { name: "メニュー" }));
+  expect(screen.getByRole("alert").textContent).toContain(
+    "ログアウトできませんでした",
+  );
   expect(router.state.location.pathname).toBe("/works");
   expect(client.getQueryData(sessionQuery.queryKey)).toEqual(alice);
 });
 
 test("ログイン済みでログイン画面を開くと、戻り先へ移る", async () => {
   const { router } = showApp("/login?next=https://evil.example.com", alice);
-  await screen.findByRole("heading", { name: "作品一覧" });
+  await screen.findByRole("heading", { name: "Drops" });
   expect(router.state.location.pathname).toBe("/works");
 });
 

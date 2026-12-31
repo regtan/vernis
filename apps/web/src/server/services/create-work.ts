@@ -5,11 +5,11 @@ import { getOwnedWork } from "./owned-works";
 import { randomKey, saveHtml, type Upload } from "./upload";
 
 export async function createWork(
-  env: Pick<Env, "DB" | "WORKS_BUCKET" | "APP_ORIGIN">,
+  env: Pick<Env, "DB" | "WORKS_BUCKET" | "APP_ORIGIN" | "CONTENT_ORIGIN">,
   ownerId: string,
   { bytes, title }: Upload,
 ): Promise<OwnedWorkDetail> {
-  const { DB, APP_ORIGIN } = env;
+  const { DB } = env;
   const id = crypto.randomUUID();
   const shareId = randomKey();
   const now = Date.now();
@@ -26,7 +26,7 @@ export async function createWork(
     ]);
     return true;
   });
-  const created = await getOwnedWork(createDb(DB), id, ownerId, APP_ORIGIN);
-  if (!created) throw new Error("登録した作品を取得できませんでした");
+  const created = await getOwnedWork(createDb(DB), id, ownerId, env);
+  if (!created) throw new Error("登録したDropを取得できませんでした");
   return created;
 }

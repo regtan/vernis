@@ -29,3 +29,16 @@
     outline: none;
   }
 }
+
+.comment-form textarea {
+  field-sizing: content;
+  max-height: calc(5lh + 1rem + 2px);
+  resize: vertical;
+  overflow-y: auto;
+}
+
+@supports (field-sizing: content) {
+  .comment-form textarea {
+    resize: none;
+  }
+}

@@ -34,6 +34,11 @@ const value = (label: string) =>
   screen.getByLabelText<HTMLInputElement>(label).value;
 async function open(session: Parameters<typeof showApp>[1] = null) {
   showApp("/w/s1", session);
+  const toggle = await screen.findByRole("button", {
+    name: /^コメント/,
+    expanded: false,
+  });
+  await act(async () => toggle.click());
   await screen.findByRole("button", { name: "コメントする" });
 }
 const answer = (name: string) =>
@@ -54,15 +59,30 @@ test("名前と本文のタグを文字として示し、改行を残す", async
   expect(body.className).toContain("whitespace-pre-wrap");
   expect(name.querySelector("b")).toBeNull();
   expect(document.querySelector("img")).toBeNull();
-  screen.getByText("v1（削除済み）");
+  screen.getByText("rev1（削除済み）");
 });
 
 test("51件を、続きを含めて重複なく古い順に並べる", async () => {
   serveWork(Array.from({ length: 51 }, (_, i) => comment(`${i}`)));
   await open();
   await waitFor(() => expect(rows()).toHaveLength(50));
+  click("コメントとリアクションを閉じる");
+  expect(
+    screen.getByRole("button", { name: /開く（コメント 50件以上/ }).textContent,
+  ).toBe("50+");
+  await act(async () =>
+    screen.getByRole("button", { expanded: false }).click(),
+  );
   click("続きを読み込む");
   await waitFor(() => expect(rows()).toHaveLength(51));
+  click("コメントとリアクションを閉じる");
+  expect(
+    screen.getByRole("button", { name: /開く（コメント 51件(?!以上)/ })
+      .textContent,
+  ).toBe("51");
+  await act(async () =>
+    screen.getByRole("button", { expanded: false }).click(),
+  );
   expect(rows().map(({ dataset }) => dataset.row)).toEqual(
     Array.from({ length: 51 }, (_, i) => `${i}`),
   );
@@ -87,6 +107,10 @@ test("ゲストは名前を、ログイン中は本文だけを、表示中の�
   expect(value("名前")).toBe("ゲストB");
   cleanup();
   await open(alice);
+  screen.getByRole("textbox", {
+    name: "コメントの本文",
+    description: /アリス として、rev2にコメントします。1000文字まで。/,
+  });
   expect(screen.queryByLabelText("名前")).toBeNull();
   fill("コメントの本文", "本文だけ");
   click("コメントする");

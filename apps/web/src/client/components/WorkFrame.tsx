@@ -5,17 +5,20 @@ import { useState } from "react";
 export function WorkFrame({ url, title }: { url: string; title: string }) {
   const [loaded, setLoaded] = useState(false);
   return (
-    <div className="space-y-2">
+    <div className="relative min-h-64 flex-1">
       <iframe
         src={url}
         title={title}
         sandbox={WORK_SANDBOX}
         referrerPolicy="no-referrer"
-        className="block h-[75vh] min-h-96 w-full rounded-md border border-line bg-white"
+        className="absolute inset-0 size-full border-0 bg-white"
         onLoad={() => setLoaded(true)}
       />
-      <p role="status" className="min-h-6 text-sm text-muted">
-        {!loaded && "作品を読み込んでいます"}
+      <p
+        role="status"
+        className="pointer-events-none absolute top-2 left-2 bg-white text-sm text-muted"
+      >
+        {!loaded && "Dropを読み込んでいます"}
       </p>
     </div>
   );

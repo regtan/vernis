@@ -14,7 +14,7 @@ test("TC-03-01 TC-03-02 TC-03-E02 確認済みの宛先に届くリンクで再�
 }) => {
   const account = newAccount();
   await signup(page, account);
-  await expect(heading(page, "作品一覧")).toBeVisible();
+  await expect(heading(page, "Drops")).toBeVisible();
   const mails = mailbox(page.request);
   const confirm = await mails.link(account.email, "verify");
 
@@ -53,7 +53,7 @@ test("TC-03-01 TC-03-02 TC-03-E02 確認済みの宛先に届くリンクで再�
   await login(other, account);
   await expect(other.getByRole("alert")).toBeVisible();
   await login(other, { ...account, password: "first-new-password" });
-  await expect(heading(other, "作品一覧")).toBeVisible();
+  await expect(heading(other, "Drops")).toBeVisible();
   await page.goto("/works");
   await expect(heading(page, "ログイン")).toBeVisible();
 });

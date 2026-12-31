@@ -40,18 +40,40 @@ const foreignTexts = (page: Page, inputs: string[]) =>
     return [...found];
   }, inputs);
 
+/** スクロール領域の端で切れた文字は色を判定できないため、縦に長い画面で全体を見せて調べる */
+export async function analyze(page: Page, exclude?: string) {
+  const size = page.viewportSize();
+  if (size) await page.setViewportSize({ width: size.width, height: 2400 });
+  const builder = new AxeBuilder({ page }).withTags([
+    "wcag2a",
+    "wcag2aa",
+    "wcag21a",
+    "wcag21aa",
+  ]);
+  const axe = await (exclude ? builder.exclude(exclude) : builder).analyze();
+  if (size) await page.setViewportSize(size);
+  return axe;
+}
+
 /** 1つの画面の、1つの状態を検査する */
 export async function inspect(page: Page, name: string, inputs: string[] = []) {
-  const axe = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-    .analyze();
+  const axe = await analyze(page);
   expect(
     axe.violations.map(({ id, nodes }) => [id, nodes.map((n) => n.html)]),
     `${name}: 自動検査`,
   ).toEqual([]);
-  expect(await foreignTexts(page, ["Vernis", "ID", ...inputs]), name).toEqual(
-    [],
-  );
+  expect(
+    await foreignTexts(page, [
+      "Vernis",
+      "ID",
+      "Drops",
+      "rev",
+      "New Drop",
+      "Edit Drop",
+      ...inputs,
+    ]),
+    name,
+  ).toEqual([]);
   expect(await page.title(), `${name}: 題名`).toMatch(/Vernis$/);
   const size = page.viewportSize() ?? { width: 375, height: 700 };
   // 320pxは、幅1280pxの画面を400%に拡大した状態に当たる
@@ -73,7 +95,9 @@ export async function inspect(page: Page, name: string, inputs: string[] = []) {
           !element.closest(".sr-only") &&
           getComputedStyle(element).overflow === "hidden" &&
           (element.scrollHeight > element.clientHeight + 1 ||
-            element.scrollWidth > element.clientWidth + 1),
+            // 省略記号を使う行はパネルで全文を読める。縦の欠けは引き続き検査する。
+            (getComputedStyle(element).textOverflow !== "ellipsis" &&
+              element.scrollWidth > element.clientWidth + 1)),
       )
       .map((element) => element.outerHTML.slice(0, 80));
     const wide = document.documentElement.scrollWidth > window.innerWidth;

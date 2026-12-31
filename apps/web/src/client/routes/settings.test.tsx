@@ -109,7 +109,7 @@ test("未確認の投稿者だけに、保護する画面で確認を促す", as
   await screen.findByRole("complementary", { name: "メールアドレスの確認" });
   cleanup();
   showApp("/works", alice);
-  await screen.findByRole("heading", { name: "作品一覧" });
+  await screen.findByRole("heading", { name: "Drops" });
   expect(screen.queryByRole("complementary")).toBeNull();
 });
 

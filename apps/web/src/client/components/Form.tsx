@@ -17,6 +17,7 @@ export function Form<Schema extends z.ZodType>({
   pendingLabel,
   mutationKey,
   disabled = false,
+  className = "space-y-5",
   children,
 }: {
   schema: Schema;
@@ -29,6 +30,7 @@ export function Form<Schema extends z.ZodType>({
   /** 同じ対象への操作をまとめて数えるときに使う */
   mutationKey?: string[];
   disabled?: boolean;
+  className?: string;
   children: (errors: Errors, pending: boolean) => ReactNode;
 }) {
   const form = useRef<HTMLFormElement>(null);
@@ -55,7 +57,7 @@ export function Form<Schema extends z.ZodType>({
     <form
       ref={form}
       noValidate
-      className="space-y-5"
+      className={className}
       onSubmit={(event) => {
         event.preventDefault();
         if (sending.current || disabled) return;

@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { type SharedWork, WORK_SANDBOX } from "@vernis/shared";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { click, showApp } from "../test-app";
@@ -41,8 +47,10 @@ const notFound = () =>
     { error: { code: "NOT_FOUND", message: "x" } },
     { status: 404 },
   );
-const frame = () => screen.getByTitle<HTMLIFrameElement>("星空");
-const picker = () => screen.getByLabelText<HTMLSelectElement>("版");
+const frame = () =>
+  within(screen.getByRole("main")).getByTitle<HTMLIFrameElement>("星空");
+const picker = () =>
+  screen.getByRole<HTMLSelectElement>("combobox", { name: "rev" });
 const pick = (versionNo: number) =>
   fireEvent.change(picker(), { target: { value: `${versionNo}` } });
 
@@ -51,6 +59,10 @@ test("最新の版を、決めた許可だけで隔離して表示する", async
   showApp("/w/s1", null);
   await screen.findByText(/投稿者が作った内容です/);
   expect(frame().getAttribute("src")).toBe("http://localhost:8787/v/3");
+  const header = screen.getByRole("banner");
+  expect(header.querySelector("h1")?.title).toBe("星空");
+  expect(header.contains(screen.getByTitle("アリス"))).toBe(true);
+  expect(header.contains(picker())).toBe(true);
   expect(frame().getAttribute("sandbox")).toBe(WORK_SANDBOX);
   expect(WORK_SANDBOX.split(" ").sort()).toEqual([
     "allow-forms",
@@ -62,28 +74,61 @@ test("最新の版を、決めた許可だけで隔離して表示する", async
   expect(frame().getAttribute("referrerpolicy")).toBe("no-referrer");
   expect(frame().hasAttribute("allow")).toBe(false);
   expect([...picker().options].map(({ text }) => text)).toEqual([
-    "v3（最新）",
-    "v1",
+    "rev3（最新）",
+    "rev1",
   ]);
+  expect(screen.queryByRole("heading", { name: "リアクション" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { expanded: false }));
   screen.getByRole("heading", { name: "リアクション" });
+});
+
+test("下部パネルは閉じて始まり、開閉しても下書きとiframeを保つ", async () => {
+  serve(() => Response.json(shared(1)));
+  showApp("/w/s1", null);
+  const toggle = await screen.findByRole("button", {
+    name: "コメントとリアクションを開く（コメント 0件、リアクション 0件）",
+    expanded: false,
+  });
+  expect(screen.queryByRole("heading", { name: "コメント" })).toBeNull();
+  const original = frame();
+  expect(document.activeElement).not.toBe(toggle);
+  expect(toggle.textContent).toBe("");
+  toggle.focus();
+  fireEvent.click(toggle);
+  const close = screen.getByRole("button", {
+    name: "コメントとリアクションを閉じる",
+  });
+  expect(document.activeElement).toBe(close);
   screen.getByRole("heading", { name: "コメント" });
+  fireEvent.change(screen.getByLabelText("コメントの本文"), {
+    target: { value: "下書き" },
+  });
+  fireEvent.click(close);
+  expect(document.activeElement).toBe(toggle);
+  expect(document.getElementById("feedback-panel")?.hidden).toBe(true);
+  fireEvent.click(toggle);
+  expect(
+    screen.getByRole<HTMLTextAreaElement>("textbox", { name: /コメントの本文/ })
+      .value,
+  ).toBe("下書き");
+  expect(frame()).toBe(original);
 });
 
 test("前に選んだ版の読み込みが後から終わっても、表示は戻らない", async () => {
   serve(() => Response.json(shared(1, 2)));
   showApp("/w/s1", null);
-  await screen.findByTitle("星空");
+  await waitFor(frame);
   pick(1);
-  await screen.findByText("過去の版（v1）を表示しています。");
+  await screen.findByText("過去のrev1を表示しています。");
   const slow = frame();
   expect(slow.getAttribute("src")).toBe("http://localhost:8787/v/1");
-  click("最新の版を見る");
+  click("最新のrevを見る");
   fireEvent.load(slow);
   expect(frame().getAttribute("src")).toBe("http://localhost:8787/v/2");
   expect(picker().value).toBe("2");
-  screen.getByText("作品を読み込んでいます");
+  screen.getByText("Dropを読み込んでいます");
   fireEvent.load(frame());
-  expect(screen.queryByText("作品を読み込んでいます")).toBeNull();
+  expect(screen.queryByText("Dropを読み込んでいます")).toBeNull();
 });
 
 test("切り替えたときに版がなくなっていたら、最新へ案内する", async () => {
@@ -92,11 +137,11 @@ test("切り替えたときに版がなくなっていたら、最新へ案内�
     () => Response.json(shared(2, 3)),
   );
   showApp("/w/s1", null);
-  await screen.findByTitle("星空");
+  await waitFor(frame);
   pick(1);
-  await screen.findByText("この版（v1）は削除されました。");
-  expect(screen.queryByTitle("星空")).toBeNull();
-  click("最新の版を見る");
+  await screen.findByText("rev1は削除されました。");
+  expect(within(screen.getByRole("main")).queryByTitle("星空")).toBeNull();
+  click("最新のrevを見る");
   await waitFor(() =>
     expect(frame().getAttribute("src")).toBe("http://localhost:8787/v/3"),
   );
@@ -105,9 +150,9 @@ test("切り替えたときに版がなくなっていたら、最新へ案内�
 test("見ている間に閲覧できなくなったら、作品を外す", async () => {
   serve(() => Response.json(shared(1, 2)), notFound);
   showApp("/w/s1", null);
-  await screen.findByTitle("星空");
+  await waitFor(frame);
   pick(1);
-  await screen.findByRole("heading", { name: "作品を表示できません" });
+  await screen.findByRole("heading", { name: "Dropを表示できません" });
   expect(document.querySelector("iframe")).toBeNull();
 });
 
@@ -117,7 +162,7 @@ test("通信に失敗したら、再試行できる", async () => {
   showApp("/w/s1", null);
   await screen.findByRole("alert", undefined, { timeout: 3000 });
   click("再試行");
-  await screen.findByTitle("星空");
+  await waitFor(frame);
 });
 
 test("大文字の共有パスは404になる", async () => {
@@ -134,9 +179,11 @@ test.each([{ versions: [1, 2, 3] }, { versions: [1] }])(
       () => Response.json(shared(...versions)),
     );
     const { router } = showApp("/w/s1", null);
-    await screen.findByTitle("星空");
+    await waitFor(frame);
     await router.navigate({ to: "/" });
-    await waitFor(() => expect(screen.queryByTitle("星空")).toBeNull());
+    await waitFor(() =>
+      expect(within(screen.getByRole("main")).queryByTitle("星空")).toBeNull(),
+    );
     await router.navigate({ to: "/w/$shareId", params: { shareId: "s1" } });
     await waitFor(() =>
       expect(frame().src).toBe(

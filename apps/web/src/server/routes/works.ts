@@ -16,7 +16,7 @@ import { validate } from "../validate";
 
 /** 他人の作品でも、存在を知らせないため同じ応答にする */
 const notFound = (c: Context) =>
-  failure(c, 404, "NOT_FOUND", "作品が見つかりません");
+  failure(c, 404, "NOT_FOUND", "Dropが見つかりません");
 
 export const workRoutes = new Hono<AuthEnv>()
   .use(requireAuth)
@@ -25,7 +25,7 @@ export const workRoutes = new Hono<AuthEnv>()
       await listOwnedWorks(
         createDb(c.env.DB),
         c.var.userId,
-        c.env.APP_ORIGIN,
+        c.env,
         c.req.query(),
       ),
     ),
@@ -41,7 +41,7 @@ export const workRoutes = new Hono<AuthEnv>()
       createDb(c.env.DB),
       c.req.param("id"),
       c.var.userId,
-      c.env.APP_ORIGIN,
+      c.env,
     );
     return work ? c.json(work) : notFound(c);
   })
@@ -50,7 +50,7 @@ export const workRoutes = new Hono<AuthEnv>()
       createDb(c.env.DB),
       c.req.param("id"),
       c.var.userId,
-      c.env.APP_ORIGIN,
+      c.env,
       c.req.valid("json").title,
     );
     return work ? c.json(work) : notFound(c);

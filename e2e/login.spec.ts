@@ -9,13 +9,14 @@ import {
 } from "./fixtures/account";
 import { expectNoHorizontalScroll } from "./fixtures/inspect";
 import { mailbox, select } from "./fixtures/mailbox";
+import { openMenu } from "./fixtures/menu";
 
 test("TC-01-01 TC-02-01 TC-02-02 登録、ログアウト、ログインができる", async ({
   page,
 }) => {
   const account = newAccount();
   await signup(page, account);
-  await expect(heading(page, "作品一覧")).toBeVisible();
+  await expect(heading(page, "Drops")).toBeVisible();
   await expect(page).toHaveURL("/works");
   const mails = mailbox(page.request);
   await mails.link(account.email, "verify");
@@ -28,16 +29,17 @@ test("TC-01-01 TC-02-01 TC-02-02 登録、ログアウト、ログインがで�
     sameSite: "Lax",
   });
 
+  await openMenu(page);
   await page.getByRole("button", { name: "ログアウト" }).click();
   await expect(heading(page, "ログイン")).toBeVisible();
   await page.goto("/works");
   await expect(page).toHaveURL("/login?next=%2Fworks");
-  await expect(heading(page, "作品一覧")).toHaveCount(0);
+  await expect(heading(page, "Drops")).toHaveCount(0);
 
   await login(page, account);
-  await expect(heading(page, "作品一覧")).toBeVisible();
+  await expect(heading(page, "Drops")).toBeVisible();
   await page.reload();
-  await expect(heading(page, "作品一覧")).toBeVisible();
+  await expect(heading(page, "Drops")).toBeVisible();
 });
 
 test("TC-02-E01 誤ったパスワードではログインできず、外部へも移らない", async ({
@@ -45,7 +47,8 @@ test("TC-02-E01 誤ったパスワードではログインできず、外部へ�
 }) => {
   const account = newAccount();
   await signup(page, account);
-  await expect(heading(page, "作品一覧")).toBeVisible();
+  await expect(heading(page, "Drops")).toBeVisible();
+  await openMenu(page);
   await page.getByRole("button", { name: "ログアウト" }).click();
   await page.goto("/login?next=https%3A%2F%2Fevil.example.com%2F");
   await login(page, { ...account, password: "wrong-password" });

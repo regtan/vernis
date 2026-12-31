@@ -53,32 +53,12 @@ test("隠れている間は取得せず、戻ると両方を更新する", async
   server.comments = [comment("1"), comment("2")];
   await setVisibility("visible");
   await screen.findByText("本文2");
+  screen.getByRole("button", { name: /開く（コメント 2件/, expanded: false });
   await cycle();
   expect(reads()).toEqual([4, 4]);
   cleanup();
   await cycle();
   expect(reads()).toEqual([4, 4]);
-});
-
-test("自動の更新を止められ、再開するとすぐに反映する", async () => {
-  const server = serveWork([comment("1")]);
-  showApp("/w/s1", null);
-  await screen.findByText("本文1");
-  const toggle = screen.getByRole("checkbox", {
-    name: "他の人の反応を自動で表示する",
-  });
-  await act(async () => toggle.click());
-  server.comments = [comment("1"), comment("2")];
-  await cycle();
-  await setVisibility("hidden");
-  await setVisibility("visible");
-  await cycle();
-  expect(server.count("GET /comments")).toBe(1);
-  expect(ids()).toEqual(["1"]);
-  await act(async () => toggle.click());
-  await screen.findByText("本文2");
-  await cycle();
-  expect(server.count("GET /comments")).toBe(3);
 });
 
 test("取得中に先頭が消え末尾が増えても、次の周期までにそろう", async () => {
@@ -87,6 +67,9 @@ test("取得中に先頭が消え末尾が増えても、次の周期までに�
   );
   showApp("/w/s1", null);
   await screen.findByText("本文0");
+  await act(async () =>
+    screen.getByRole("button", { name: /^コメント/, expanded: false }).click(),
+  );
   fill("コメントの本文", "書きかけ");
   let pages = 0;
   server.intercept = (_, path) => {
@@ -107,6 +90,9 @@ test("途中で失敗したら直前の一覧を残し、次の周期で取り�
   const server = serveWork([comment("1")]);
   showApp("/w/s1", null);
   await screen.findByText("本文1");
+  await act(async () =>
+    screen.getByRole("button", { expanded: false }).click(),
+  );
   server.comments = [comment("1"), comment("2")];
   server.intercept = () => failure(500, "INTERNAL_ERROR");
   await cycle();
@@ -121,6 +107,9 @@ test("作品が消えたら外し、版だけが消えたら最新へ案内す�
   const server = serveWork([comment("1", { versionNo: 2 })]);
   showApp("/w/s1", null);
   await screen.findByText("本文1");
+  await act(async () =>
+    screen.getByRole("button", { name: /^コメント/, expanded: false }).click(),
+  );
   fill("コメントの本文", "書きかけ");
   server.comments = [comment("1", { versionNo: 2, versionDeleted: true })];
   if (server.work)
@@ -130,8 +119,8 @@ test("作品が消えたら外し、版だけが消えたら最新へ案内す�
       versions: server.work.versions.slice(0, 1),
     };
   await cycle();
-  await screen.findByText("この版（v2）は削除されました。");
-  screen.getByRole("button", { name: "最新の版を見る" });
+  await screen.findByText("rev2は削除されました。");
+  screen.getByRole("button", { name: "最新のrevを見る" });
   expect(
     screen.getByRole<HTMLButtonElement>("button", { name: "コメントする" })
       .disabled,
@@ -141,11 +130,11 @@ test("作品が消えたら外し、版だけが消えたら最新へ案内す�
   );
   server.work = null;
   await cycle();
-  await screen.findByRole("heading", { name: "作品を表示できません" });
+  await screen.findByRole("heading", { name: "Dropを表示できません" });
   expect(screen.queryByRole("heading", { name: "コメント" })).toBeNull();
 });
 
-test("自動更新を止めても初回のリアクションは届く", async () => {
+test("タブを隠しても初回のリアクションは届く", async () => {
   const server = serveWork([comment("1")]);
   let release = (_: Response) => {};
   const held = new Promise<Response>((resolve) => {
@@ -154,7 +143,10 @@ test("自動更新を止めても初回のリアクションは届く", async ()
   server.intercept = (_, path) => (path === "/reactions" ? held : undefined);
   showApp("/w/s1", null);
   await screen.findByText("本文1");
-  await act(async () => screen.getByRole("checkbox").click());
+  await act(async () =>
+    screen.getByRole("button", { name: /^コメント/, expanded: false }).click(),
+  );
+  await setVisibility("hidden");
   release(Response.json(server.reactions));
   await screen.findByRole("button", { name: "いいね 2件" });
 });

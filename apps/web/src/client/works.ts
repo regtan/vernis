@@ -46,7 +46,7 @@ export function createWork(
   body.set("file", file);
   return orUncertain(
     request(WORKS, ownedWorkDetailSchema, { method: "POST", body }),
-    "投稿できたか確認できませんでした。作品一覧に作品がなければ、もう一度投稿してください。",
+    "投稿できたか確認できませんでした。Dropsに表示されていなければ、もう一度投稿してください。",
   );
 }
 
@@ -58,7 +58,7 @@ export function addVersion(id: string, file: File) {
       method: "POST",
       body,
     }),
-    "版を追加できたか確認できませんでした。版の一覧に新しい版がなければ、もう一度追加してください。",
+    "revを追加できたか確認できませんでした。revの一覧に新しいrevがなければ、もう一度追加してください。",
   );
 }
 

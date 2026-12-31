@@ -9,7 +9,7 @@ test("TC-06-01 TC-06-02 選択でもドロップでも、投稿してURLをコ�
 }) => {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await signup(page, newAccount());
-  await expect(heading(page, "作品一覧")).toBeVisible();
+  await expect(heading(page, "Drops")).toBeVisible();
   const urls: string[] = [];
   for (const way of ["choose", "drop"]) {
     await page.goto("/works/new");
@@ -31,7 +31,7 @@ test("TC-06-01 TC-06-02 選択でもドロップでも、投稿してURLをコ�
         return transfer;
       }, html);
       await page
-        .getByText("ここにドロップしても選べます")
+        .getByText("ここにファイルをドラッグしても選べます")
         .dispatchEvent("drop", { dataTransfer });
     }
     await expect(page.getByLabel("タイトル")).toHaveValue("星空の下で");
@@ -55,7 +55,7 @@ test("アップロード画面は375pxに収まり、アクセシビリティの
 }) => {
   await page.setViewportSize({ width: 375, height: 700 });
   await signup(page, newAccount());
-  await expect(heading(page, "作品一覧")).toBeVisible();
+  await expect(heading(page, "Drops")).toBeVisible();
   await page.goto("/works/new");
   const check = async () => {
     await expectNoHorizontalScroll(page);
@@ -80,7 +80,7 @@ test("アップロード画面は375pxに収まり、アクセシビリティの
       `<title>${"長".repeat(100)}</title>`,
     ),
   );
-  await page.getByRole("button", { name: "投稿する" }).click();
+  await page.getByRole("button", { name: "Dropする" }).click();
   await expect(page.getByText("を投稿しました")).toBeVisible();
   await check();
 });

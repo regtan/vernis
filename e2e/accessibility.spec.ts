@@ -8,10 +8,11 @@ import {
   signup,
   test,
 } from "./fixtures/account";
-import { inspect } from "./fixtures/inspect";
+import { analyze, expectNoHorizontalScroll, inspect } from "./fixtures/inspect";
 import {
   comments,
   openAsGuest,
+  openFeedback,
   postComment,
   publish,
   react,
@@ -138,14 +139,14 @@ test("TC-18-03 TC-18-04 投稿者の画面に、違反と日本語以外の案�
   const account = newAccount();
   const known = [account.email, account.username];
   await signup(page, account);
-  await expect(page.getByText("作品はまだありません。")).toBeVisible();
+  await expect(page.getByText("Dropはまだありません。")).toBeVisible();
   await visit(page, "作品一覧（空）");
   await loadingAndFailure(page, "作品一覧", "/works", "/api/v1/works");
 
   await page.goto("/works/new");
-  await expect(heading(page, "作品を投稿する")).toBeVisible();
+  await expect(heading(page, "New Drop")).toBeVisible();
   await visit(page, "投稿");
-  await submit(page, "投稿する");
+  await submit(page, "Dropする");
   await expect(page.getByText("HTMLファイルを選んでください")).toBeVisible();
   await visit(page, "投稿（入力エラー）");
   const file = {
@@ -155,29 +156,29 @@ test("TC-18-03 TC-18-04 投稿者の画面に、違反と日本語以外の案�
   };
   await page.getByLabel("HTMLファイル").setInputFiles(file);
   await expect(page.getByLabel("タイトル")).toHaveValue("朝の空");
-  await failOnce(page, "/api/v1/works", () => submit(page, "投稿する"));
+  await failOnce(page, "/api/v1/works", () => submit(page, "Dropする"));
   await visit(page, "投稿（通信失敗）", ["sample.html"]);
-  await submit(page, "投稿する");
+  await submit(page, "Dropする");
   await expect(page.getByText("「朝の空」を投稿しました")).toBeVisible();
   await visit(page, "投稿（完了）");
 
   await page.goto("/works");
   await page.getByRole("link", { name: "朝の空" }).click();
-  await expect(heading(page, "作品の管理")).toBeVisible();
+  await expect(heading(page, "Edit Drop")).toBeVisible();
   await visit(page, "作品の管理");
-  await page.getByLabel("作品のタイトル").fill("");
+  await page.getByLabel("Dropのタイトル").fill("");
   await submit(page, "保存する");
-  await submit(page, "版を追加する");
+  await submit(page, "revを追加する");
   await expect(page.locator('[aria-invalid="true"]')).toHaveCount(2);
   await visit(page, "作品の管理（入力エラー）");
-  await submit(page, "作品を削除する");
+  await submit(page, "Dropを削除する");
   await expect(page.getByRole("dialog")).toBeVisible();
   await visit(page, "作品の管理（削除の確認）");
   await submit(page, "やめる");
   const path = new URL(page.url()).pathname;
   await loadingAndFailure(page, "作品の管理", path, `/api/v1${path}`);
   await page.goto("/works/unknown");
-  await expect(heading(page, "作品が見つかりません")).toBeVisible();
+  await expect(heading(page, "Dropが見つかりません")).toBeVisible();
   await visit(page, "作品の管理（404）");
 
   await page.goto("/invitations");
@@ -226,9 +227,12 @@ test("TC-18-01 TC-18-04 共有ページを幅375pxで見て、反応を残せる
   const guest = await openAsGuest(newContext, work.url);
   await guest.setViewportSize({ width: 375, height: 700 });
   await expect(workFrame(guest).getByText("版の目印2。")).toBeVisible();
+  await openFeedback(guest);
   await expect(guest.getByText("コメントはまだありません。")).toBeVisible();
   const known = [
-    (await guest.getByText(/^投稿者 /).innerText()).replace("投稿者 ", ""),
+    await guest
+      .locator("header p[title]")
+      .evaluate((element) => element.getAttribute("title") ?? ""),
   ];
   await visit(guest, "共有（空）", known);
   await submit(guest, "コメントする");
@@ -237,8 +241,8 @@ test("TC-18-01 TC-18-04 共有ページを幅375pxで見て、反応を残せる
   await postComment(guest, "長い感想。".repeat(40) + "a".repeat(200), "ゲスト");
   await react(guest, "いいね", 0);
   await visit(guest, "共有", [...known, "a".repeat(200)]);
-  await guest.getByRole("combobox", { name: "版" }).selectOption("1");
-  await expect(guest.getByText(/過去の版（v1）/)).toBeVisible();
+  await guest.getByRole("combobox", { name: "rev" }).selectOption("1");
+  await expect(guest.getByText(/過去のrev1/)).toBeVisible();
   await visit(guest, "共有（過去の版）", [...known, "a".repeat(200)]);
   await comments(guest).getByRole("button").click();
   await expect(guest.getByRole("dialog")).toBeVisible();
@@ -258,7 +262,7 @@ test("TC-18-01 TC-18-04 共有ページを幅375pxで見て、反応を残せる
   await guest.unroute(`**${api}/comments`);
   await loadingAndFailure(guest, "共有", pathname, api, known);
   await guest.goto("/w/unknown");
-  await expect(heading(guest, "作品を表示できません")).toBeVisible();
+  await expect(heading(guest, "Dropを表示できません")).toBeVisible();
   await visit(guest, "共有（404）");
 });
 
@@ -308,12 +312,12 @@ test("TC-18-04 キーボードだけで、登録、投稿、管理、閲覧、�
   await type("表示名", account.displayName);
   await type("メールアドレス", account.email);
   await page.keyboard.press("Enter");
-  await expect(heading(page, "作品一覧")).toBeVisible();
+  await expect(heading(page, "Drops")).toBeVisible();
   // 画面が変わると、フォーカスは本文の先頭へ移る
   await expect(page.getByRole("main")).toBeFocused();
 
-  await press("作品を投稿する", "link");
-  await expect(heading(page, "作品を投稿する")).toBeVisible();
+  await press("New Drop", "link");
+  await expect(heading(page, "New Drop")).toBeVisible();
   await tabTo(page, page.getByLabel("HTMLファイル"));
   const chooser = page.waitForEvent("filechooser");
   await page.keyboard.press("Space");
@@ -323,38 +327,75 @@ test("TC-18-04 キーボードだけで、登録、投稿、管理、閲覧、�
     buffer: Buffer.from(versionHtml(1, "<button>作品のボタン</button>")),
   });
   await expect(page.getByLabel("タイトル")).toHaveValue("朝の空");
-  await press("投稿する", "button");
+  await press("Dropする", "button");
   await expect(page.getByText("「朝の空」を投稿しました")).toBeVisible();
   const url = await page
     .getByText(/^http:\/\/localhost:\d+\/w\/[\w-]{27}$/)
     .innerText();
 
-  await press("この作品を管理する", "link");
-  await expect(heading(page, "作品の管理")).toBeVisible();
-  await tabTo(page, page.getByLabel("作品のタイトル"));
+  await press("Edit Drop", "link");
+  await expect(heading(page, "Edit Drop")).toBeVisible();
+  await tabTo(page, page.getByLabel("Dropのタイトル"));
   await page.keyboard.press("ArrowRight");
   await page.keyboard.type("と夜");
   await page.keyboard.press("Enter");
   await expect(page.getByText("タイトルを保存しました。")).toBeVisible();
-  const remove = page.getByRole("button", { name: "作品を削除する" });
+  const remove = page.getByRole("button", { name: "Dropを削除する" });
   await tabTo(page, remove);
   await page.keyboard.press("Enter");
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(remove).toBeFocused();
-  await tabTo(page, page.getByLabel("作品のタイトル"), "Shift+Tab");
+  await tabTo(page, page.getByLabel("Dropのタイトル"), "Shift+Tab");
 
   await page.goto(url);
   await expect(heading(page, "朝の空と夜")).toBeVisible();
   const frame = page.frameLocator("iframe");
   await expect(frame.getByText("版の目印1。")).toBeVisible();
   // 作品の中に入っても、閉じ込められずに反応まで進める
+  const toggle = page.locator('button[aria-controls="feedback-panel"]');
+  await tabTo(page, toggle);
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("button", { name: "コメントとリアクションを閉じる" }),
+  ).toBeFocused();
   const like = page.getByRole("button", { name: /^いいね / });
-  await tabTo(page, like);
+  await expect(like).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(like).toBeFocused();
   await page.keyboard.press("Space");
   await expect(like).toHaveAttribute("aria-pressed", "true");
   await type("コメントの本文", "キーボードからの感想");
   await press("コメントする", "button");
   await expect(comments(page)).toContainText("キーボードからの感想");
+});
+
+test("キーボードでメニューを開き、狭い画面でも各項目に進める", async ({
+  page,
+}) => {
+  await signup(page, newAccount());
+  await expect(heading(page, "Drops")).toBeVisible();
+  await page.goto("/works");
+  const toggle = page.getByRole("button", { name: "メニュー" });
+  await expect(toggle).toBeVisible();
+  await tabTo(page, toggle);
+  await page.keyboard.press("Enter");
+  const panel = page.getByRole("navigation", { name: "メニュー" });
+  await expect(panel).toBeVisible();
+  for (const width of [375, 320]) {
+    await page.setViewportSize({ width, height: 700 });
+    await expectNoHorizontalScroll(page);
+    expect((await analyze(page)).violations).toEqual([]);
+    await expect(panel).toBeVisible();
+  }
+  for (const name of ["Drops", "招待", "設定"]) {
+    await page.keyboard.press("Tab");
+    await expect(panel.getByRole("link", { name })).toBeFocused();
+  }
+  await page.keyboard.press("Tab");
+  await expect(panel.getByRole("button", { name: "ログアウト" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(toggle).toBeFocused();
+  await expect(panel).toBeHidden();
 });

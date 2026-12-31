@@ -52,7 +52,7 @@ test("TC-06-04 未選択でも、制約と機密情報の注意が見える", as
   showApp("/works/new", alice);
   await screen.findByText(/localStorageやCookieを使うHTML/);
   screen.getByText(/機密情報を載せないでください/);
-  click("投稿する");
+  click("Dropする");
   await screen.findByText("HTMLファイルを選んでください");
   screen.getByText(/機密情報を載せないでください/);
 });
@@ -105,7 +105,7 @@ test("送信中は変更も再送もできず、失敗しても入力が残る",
   vi.stubGlobal("fetch", fetch);
   showApp("/works/new", alice);
   await chooseHtml("<title>星空</title>");
-  click("投稿する");
+  click("Dropする");
   const sending = await screen.findByRole<HTMLButtonElement>("button", {
     name: "送信中",
   });
@@ -126,10 +126,10 @@ test("送信中は変更も再送もできず、失敗しても入力が残る",
   );
   await screen.findByText(/HTMLファイルとして読み取れません/);
   expect(title()).toBe("星空");
-  click("投稿する");
+  click("Dropする");
   await screen.findByText(/投稿できたか確認できませんでした/);
   expect(title()).toBe("星空");
-  click("投稿する");
+  click("Dropする");
   const done = await screen.findByRole("heading", { level: 2 });
   expect(done.textContent).toBe("「星空」を投稿しました");
   expect(document.activeElement).toBe(done);
@@ -143,7 +143,7 @@ test("コピーに失敗したら、URLを選択した状態で見せる", async
   );
   showApp("/works/new", alice);
   await chooseHtml("<title>星空</title>");
-  click("投稿する");
+  click("Dropする");
   await screen.findByText(created.shareUrl);
   click("「星空」のURLをコピーする");
   await screen.findByText(/コピーできませんでした/);

@@ -14,6 +14,7 @@ export const work = (values: Partial<OwnedWork> = {}): OwnedWork => ({
   shareUrl: "http://localhost:5173/w/share",
   title: "星空",
   latestVersionNo: 1,
+  contentUrl: values.hidden ? null : "http://localhost:8787/v/first",
   commentCount: 0,
   reactionCount: 0,
   hidden: false,

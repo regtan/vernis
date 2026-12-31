@@ -24,10 +24,24 @@ test("0件なら案内し、投稿へのリンクを残す", async () => {
     vi.fn(async () => page([])),
   );
   showApp("/works", alice);
-  await screen.findByText("作品はまだありません。");
+  await screen.findByText("Dropはまだありません。");
   expect(
-    screen.getByRole("link", { name: "作品を投稿する" }).getAttribute("href"),
+    screen.getByRole("link", { name: "New Drop" }).getAttribute("href"),
   ).toBe("/works/new");
+});
+
+test("タイトルのリンクは1つで、最新版を操作できない枠に表示する", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => page([work()])),
+  );
+  showApp("/works", alice);
+  await screen.findByRole("link", { name: "星空" });
+  const frame = rows()[0].querySelector("iframe");
+  expect(frame?.src).toBe(work().contentUrl);
+  expect(frame?.getAttribute("sandbox")).toBe("allow-scripts");
+  expect(frame?.tabIndex).toBe(-1);
+  expect(frame?.closest('[inert][aria-hidden="true"]')).toBeTruthy();
 });
 
 test("非公開の作品と、0件の件数を示す", async () => {
@@ -37,8 +51,10 @@ test("非公開の作品と、0件の件数を示す", async () => {
   );
   showApp("/works", alice);
   await screen.findByText("非公開");
+  expect(rows()[0].querySelector('[inert][aria-hidden="true"]')).toBeTruthy();
+  expect(rows()[0].querySelector("iframe")).toBeNull();
   expect(rows()[0].textContent).toContain("コメント 0件、リアクション 0件");
-  expect(screen.queryByText("作品はまだありません。")).toBeNull();
+  expect(screen.queryByText("Dropはまだありません。")).toBeNull();
 });
 
 test("取得に失敗したら、0件とは区別して再試行できる", async () => {
@@ -54,7 +70,7 @@ test("取得に失敗したら、0件とは区別して再試行できる", asyn
   vi.stubGlobal("fetch", fetch);
   showApp("/works", alice);
   await screen.findByRole("alert");
-  expect(screen.queryByText("作品はまだありません。")).toBeNull();
+  expect(screen.queryByText("Dropはまだありません。")).toBeNull();
   click("再試行");
   await screen.findByRole("link", { name: "星空" });
 });
@@ -133,5 +149,5 @@ test("401の後、別の利用者の一覧を待つ間に前の作品を見せ�
   expect(screen.queryByText("星空")).toBeNull();
   expect(client.getQueryData(worksQuery.queryKey)).toBeUndefined();
   release(page([]));
-  await screen.findByText("作品はまだありません。");
+  await screen.findByText("Dropはまだありません。");
 });

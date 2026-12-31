@@ -5,7 +5,12 @@ import {
 import { env } from "cloudflare:workers";
 import { Hono } from "hono";
 import { beforeAll, beforeEach, expect, test, vi } from "vitest";
-import { cookieOf, createUser, login } from "../auth/test-auth";
+import {
+  avoidLimitReset,
+  cookieOf,
+  createUser,
+  login,
+} from "../auth/test-auth";
 import { migrateDb, resetDb } from "../db/test-db";
 import type { Env } from "../env";
 import { handleError } from "../errors";
@@ -99,6 +104,7 @@ test("ログイン状態を照会できなければ、ゲストに切り替え�
 });
 
 test("回数制限は1分60回に設定されている", async () => {
+  await avoidLimitReset();
   const results = [];
   for (let i = 0; i < 61; i++)
     results.push(await env.FEEDBACK_LIMITER.limit({ key: "設定の確認" }));
@@ -111,7 +117,7 @@ test("回数制限は1分60回に設定されている", async () => {
   const response = await limited.request("/");
   expect(response.status).toBe(429);
   expect(response.headers.get("Retry-After")).toBe("60");
-});
+}, 15_000);
 
 test("IPv6は/64、IPv4射影アドレスはIPv4で集計する", async () => {
   const keys: string[] = [];

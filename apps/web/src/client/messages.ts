@@ -18,10 +18,10 @@ const messages: Record<ErrorCode, string> = {
   FILE_NOT_HTML:
     "HTMLファイルとして読み取れません。UTF-8のHTMLファイルを選んでください。",
   VERSION_LIMIT:
-    "版が上限の20個に達しています。不要な版を削除してから追加してください。",
+    "revが上限の20個に達しています。不要なrevを削除してから追加してください。",
   LAST_VERSION:
-    "最後の版は削除できません。公開をやめるには、作品を削除してください。",
-  VERSION_DELETED: "この版は削除されました。最新の版を表示してください。",
+    "最後のrevは削除できません。公開をやめるには、Dropを削除してください。",
+  VERSION_DELETED: "このrevは削除されました。最新のrevを表示してください。",
   RATE_LIMITED:
     "操作の回数が上限に達しました。しばらく待ってからお試しください。",
   INTERNAL_ERROR: "処理できませんでした。時間をおいて再度お試しください。",

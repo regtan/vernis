@@ -114,7 +114,7 @@ export function HtmlUpload({
           ファイルを選ぶ
         </label>
         <p className="text-sm text-muted">
-          ここにドロップしても選べます。拡張子が .html か .htm、
+          ここにファイルをドラッグしても選べます。拡張子が .html か .htm、
           {LIMITS.htmlBytes / 1024 / 1024}MBまでのファイルに対応しています。
         </p>
         <p id={`${id}-status`} role="status" className="break-all">
@@ -130,7 +130,7 @@ export function HtmlUpload({
       )}
       <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed">
         <li>
-          URLを知っている人は、誰でも作品を見られます。個人情報やパスワードなどの機密情報を載せないでください。
+          URLを知っている人は、誰でもDropを見られます。個人情報やパスワードなどの機密情報を載せないでください。
         </li>
         <li>
           localStorageやCookieを使うHTMLは、正しく動かない場合があります。

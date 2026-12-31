@@ -12,6 +12,11 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
+async function openPanel() {
+  showApp("/w/s1", null);
+  const opener = await screen.findByRole("button", { expanded: false });
+  await act(async () => opener.click());
+}
 const button = (label: string) =>
   screen.getByRole<HTMLButtonElement>("button", {
     name: new RegExp(`^${label} \\d+件$`),
@@ -38,7 +43,7 @@ function hold(server: ReturnType<typeof serveWork>) {
 
 test("応答を待たずに表示を変え、確定した件数に合わせる", async () => {
   const server = serveWork();
-  showApp("/w/s1", null);
+  await openPanel();
   await screen.findByRole("button", { name: "いいね 2件" });
   const reply = hold(server);
   await press("いいね");
@@ -52,7 +57,7 @@ test("応答を待たずに表示を変え、確定した件数に合わせる",
 
 test("2回押し、付与の後の取り消しだけが失敗したら、付与した状態に戻る", async () => {
   const server = serveWork();
-  showApp("/w/s1", null);
+  await openPanel();
   await screen.findByRole("button", { name: "いいね 2件" });
   const reply = hold(server);
   await press("いいね");
@@ -72,7 +77,7 @@ test("2回押し、付与の後の取り消しだけが失敗したら、付与�
 
 test("連打しても1件ずつ送り、最後の状態に落ち着く", async () => {
   const server = serveWork();
-  showApp("/w/s1", null);
+  await openPanel();
   await screen.findByRole("button", { name: "いいね 2件" });
   const reply = hold(server);
   for (let i = 0; i < 5; i++) await press("いいね");
@@ -91,7 +96,7 @@ test("連打しても1件ずつ送り、最後の状態に落ち着く", async (
 
 test("応答が届かなければ、件数を取り直して確かめる", async () => {
   const server = serveWork();
-  showApp("/w/s1", null);
+  await openPanel();
   await screen.findByRole("button", { name: "いいね 2件" });
   server.intercept = (method) => {
     if (method !== "PUT") return undefined;
@@ -108,7 +113,7 @@ test("応答が届かなければ、件数を取り直して確かめる", async
 
 test("最初のコメントとリアクションを、重ねて送らない", async () => {
   const server = serveWork();
-  showApp("/w/s1", null);
+  await openPanel();
   await screen.findByRole("button", { name: "いいね 2件" });
   let release = () => {};
   server.intercept = (method) =>
@@ -133,7 +138,13 @@ test("取得できるまで件数を示さず、失敗したら再試行でき�
   server.intercept = (_, path) =>
     path === "/reactions" ? failure(500, "INTERNAL_ERROR") : undefined;
   showApp("/w/s1", null);
-  await screen.findByRole("alert");
+  const opener = await screen.findByRole("button", {
+    name: "コメントとリアクションを開く",
+  });
+  expect(opener.textContent).toBe("");
+  await act(async () => opener.click());
+  const alert = await screen.findByRole("alert");
+  expect(alert.closest("#feedback-panel")).not.toBeNull();
   expect(screen.queryByRole("button", { name: /いいね/ })).toBeNull();
   server.intercept = undefined;
   click("再試行");
@@ -142,7 +153,7 @@ test("取得できるまで件数を示さず、失敗したら再試行でき�
 
 test("PUTの応答が失われても送信中の取り消しを反映する", async () => {
   const server = serveWork();
-  showApp("/w/s1", null);
+  await openPanel();
   await screen.findByRole("button", { name: "いいね 2件" });
   const reply = hold(server);
   await press("いいね");
