@@ -40,11 +40,24 @@ const foreignTexts = (page: Page, inputs: string[]) =>
     return [...found];
   }, inputs);
 
+/** スクロール領域の端で切れた文字は色を判定できないため、縦に長い画面で全体を見せて調べる */
+export async function analyze(page: Page, exclude?: string) {
+  const size = page.viewportSize();
+  if (size) await page.setViewportSize({ width: size.width, height: 2400 });
+  const builder = new AxeBuilder({ page }).withTags([
+    "wcag2a",
+    "wcag2aa",
+    "wcag21a",
+    "wcag21aa",
+  ]);
+  const axe = await (exclude ? builder.exclude(exclude) : builder).analyze();
+  if (size) await page.setViewportSize(size);
+  return axe;
+}
+
 /** 1つの画面の、1つの状態を検査する */
 export async function inspect(page: Page, name: string, inputs: string[] = []) {
-  const axe = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-    .analyze();
+  const axe = await analyze(page);
   expect(
     axe.violations.map(({ id, nodes }) => [id, nodes.map((n) => n.html)]),
     `${name}: 自動検査`,

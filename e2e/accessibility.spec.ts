@@ -12,6 +12,7 @@ import { inspect } from "./fixtures/inspect";
 import {
   comments,
   openAsGuest,
+  openFeedback,
   postComment,
   publish,
   react,
@@ -226,6 +227,7 @@ test("TC-18-01 TC-18-04 共有ページを幅375pxで見て、反応を残せる
   const guest = await openAsGuest(newContext, work.url);
   await guest.setViewportSize({ width: 375, height: 700 });
   await expect(workFrame(guest).getByText("版の目印2。")).toBeVisible();
+  await openFeedback(guest);
   await expect(guest.getByText("コメントはまだありません。")).toBeVisible();
   const known = [
     (await guest.getByText(/^投稿者 /).innerText()).replace("投稿者 ", ""),
@@ -350,8 +352,14 @@ test("TC-18-04 キーボードだけで、登録、投稿、管理、閲覧、�
   const frame = page.frameLocator("iframe");
   await expect(frame.getByText("版の目印1。")).toBeVisible();
   // 作品の中に入っても、閉じ込められずに反応まで進める
+  const toggle = page.locator('button[aria-controls="feedback-panel"]');
+  await tabTo(page, toggle);
+  await page.keyboard.press("Enter");
+  await expect(toggle).toBeFocused();
   const like = page.getByRole("button", { name: /^いいね / });
-  await tabTo(page, like);
+  await expect(like).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(like).toBeFocused();
   await page.keyboard.press("Space");
   await expect(like).toHaveAttribute("aria-pressed", "true");
   await type("コメントの本文", "キーボードからの感想");

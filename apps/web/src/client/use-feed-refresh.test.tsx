@@ -53,6 +53,7 @@ test("隠れている間は取得せず、戻ると両方を更新する", async
   server.comments = [comment("1"), comment("2")];
   await setVisibility("visible");
   await screen.findByText("本文2");
+  screen.getByRole("button", { name: /^コメント 2件/, expanded: false });
   await cycle();
   expect(reads()).toEqual([4, 4]);
   cleanup();
@@ -64,6 +65,9 @@ test("自動の更新を止められ、再開するとすぐに反映する", as
   const server = serveWork([comment("1")]);
   showApp("/w/s1", null);
   await screen.findByText("本文1");
+  await act(async () =>
+    screen.getByRole("button", { name: /^コメント/, expanded: false }).click(),
+  );
   const toggle = screen.getByRole("checkbox", {
     name: "他の人の反応を自動で表示する",
   });
@@ -87,6 +91,9 @@ test("取得中に先頭が消え末尾が増えても、次の周期までに�
   );
   showApp("/w/s1", null);
   await screen.findByText("本文0");
+  await act(async () =>
+    screen.getByRole("button", { name: /^コメント/, expanded: false }).click(),
+  );
   fill("コメントの本文", "書きかけ");
   let pages = 0;
   server.intercept = (_, path) => {
@@ -107,6 +114,9 @@ test("途中で失敗したら直前の一覧を残し、次の周期で取り�
   const server = serveWork([comment("1")]);
   showApp("/w/s1", null);
   await screen.findByText("本文1");
+  await act(async () =>
+    screen.getByRole("button", { expanded: false }).click(),
+  );
   server.comments = [comment("1"), comment("2")];
   server.intercept = () => failure(500, "INTERNAL_ERROR");
   await cycle();
@@ -121,6 +131,9 @@ test("作品が消えたら外し、版だけが消えたら最新へ案内す�
   const server = serveWork([comment("1", { versionNo: 2 })]);
   showApp("/w/s1", null);
   await screen.findByText("本文1");
+  await act(async () =>
+    screen.getByRole("button", { name: /^コメント/, expanded: false }).click(),
+  );
   fill("コメントの本文", "書きかけ");
   server.comments = [comment("1", { versionNo: 2, versionDeleted: true })];
   if (server.work)
@@ -154,6 +167,9 @@ test("自動更新を止めても初回のリアクションは届く", async ()
   server.intercept = (_, path) => (path === "/reactions" ? held : undefined);
   showApp("/w/s1", null);
   await screen.findByText("本文1");
+  await act(async () =>
+    screen.getByRole("button", { name: /^コメント/, expanded: false }).click(),
+  );
   await act(async () => screen.getByRole("checkbox").click());
   release(Response.json(server.reactions));
   await screen.findByRole("button", { name: "いいね 2件" });

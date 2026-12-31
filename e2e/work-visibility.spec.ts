@@ -3,6 +3,7 @@ import { setVisibility } from "./fixtures/ops";
 import {
   comments,
   openAsGuest,
+  openFeedback,
   postComment,
   publish,
   react,
@@ -47,6 +48,7 @@ test("TC-11-E02 非公開の作品はどの経路でも見られず、解除す�
   await setVisibility(work.url, false);
   await guest.reload();
   await expect(workFrame(guest).getByText("版の目印2。")).toBeVisible();
+  await openFeedback(guest);
   await expect(comments(guest)).toContainText("感想");
   await expect(reaction(guest, "いいね", 1)).toHaveAttribute(
     "aria-pressed",

@@ -1,6 +1,11 @@
 import type { Page } from "@playwright/test";
 import { expect, heading, newAccount, signup, test } from "./fixtures/account";
-import { comments, openAsGuest, postComment } from "./fixtures/work";
+import {
+  comments,
+  openAsGuest,
+  openFeedback,
+  postComment,
+} from "./fixtures/work";
 
 const script = (name: string) => `<script>${name}=1</script>`;
 const ownerName = script("owner");
@@ -42,6 +47,7 @@ test("TC-17-E01 名前、本文、タイトルのタグは、文字のまま表�
   await expect(heading(guest, title)).toBeVisible();
   await expect(guest.getByText(ownerName).first()).toBeVisible();
   expect(await guest.title()).toContain(title);
+  await openFeedback(guest);
   await expect(comments(guest)).toContainText(guestName);
   expect(await comments(guest).innerText()).toContain(body);
   await page.goto("/works");

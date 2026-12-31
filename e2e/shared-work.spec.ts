@@ -2,6 +2,7 @@ import { expect, test } from "./fixtures/account";
 import {
   comments,
   openAsGuest,
+  openFeedback,
   postComment,
   publish,
   react,
@@ -30,6 +31,7 @@ test("TC-08-01 TC-08-02 TC-11-01 TC-11-E01 投稿者とゲスト2人で、公開
     await keepUrl();
     await a.reload();
     await b.reload();
+    await openFeedback(b);
     await expect(workFrame(b).getByText("版の目印1。")).toBeVisible();
     await expect(comments(b)).toContainText("Aの感想");
     await expect(reaction(a, "いいね", 1)).toBeVisible();
@@ -40,6 +42,7 @@ test("TC-08-01 TC-08-02 TC-11-01 TC-11-E01 投稿者とゲスト2人で、公開
     await a.goto(work.url);
     await expect(workFrame(a).getByText("版の目印2。")).toBeVisible();
     await keepUrl();
+    await openFeedback(a);
     await expect(comments(a)).toContainText("v1、");
     await expect(reaction(a, "いいね", 1)).toBeVisible();
     await a.getByRole("combobox", { name: "版" }).selectOption("1");
@@ -65,6 +68,7 @@ test("TC-08-01 TC-08-02 TC-11-01 TC-11-E01 投稿者とゲスト2人で、公開
 
   await test.step("投稿者がAのコメントを削除すると、Bからも消える", async () => {
     await owner.goto(work.url);
+    await openFeedback(owner);
     await comments(owner)
       .getByRole("button", { name: /削除する/ })
       .click();
@@ -75,6 +79,7 @@ test("TC-08-01 TC-08-02 TC-11-01 TC-11-E01 投稿者とゲスト2人で、公開
     await expect(owner.getByText("コメントを削除しました")).toBeVisible();
     for (const guest of [a, b]) {
       await guest.reload();
+      await openFeedback(guest);
       await expect(guest.getByText("コメントはまだありません。")).toBeVisible();
     }
   });
@@ -117,6 +122,7 @@ test("同じゲストが2タブから同時に初投稿しても両方を削除�
     postComment(second, "次のタブ", "ゲストA"),
   ]);
   await first.reload();
+  await openFeedback(first);
   await expect(comments(first)).toHaveCount(2);
   for (const body of ["最初のタブ", "次のタブ"]) {
     const row = comments(first).filter({ hasText: body });
@@ -128,5 +134,6 @@ test("同じゲストが2タブから同時に初投稿しても両方を削除�
     await expect(row).toHaveCount(0);
   }
   await first.reload();
+  await openFeedback(first);
   await expect(first.getByText("コメントはまだありません。")).toBeVisible();
 });

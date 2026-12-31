@@ -1,6 +1,14 @@
 import { expect, test } from "./fixtures/account";
 import { expectNoHorizontalScroll } from "./fixtures/inspect";
-import { openAsGuest, publish, versionHtml, workFrame } from "./fixtures/work";
+import {
+  openAsGuest,
+  openFeedback,
+  publish,
+  react,
+  reaction,
+  versionHtml,
+  workFrame,
+} from "./fixtures/work";
 
 test("TC-09-01 TC-09-02 最新の版を表示し、過去の版と切り替えられる", async ({
   page,
@@ -45,6 +53,7 @@ test("TC-15-01 作品のスクリプトが動き、375pxでも横にはみ出さ
     workFrame(guest).getByRole("button", { name: "押した" }),
   ).toBeVisible();
   await expectNoHorizontalScroll(guest);
+  await openFeedback(guest);
   const top = async (name: string) =>
     (await guest.getByRole("heading", { name }).boundingBox())?.y ?? 0;
   const frameBox = await guest.locator("iframe").boundingBox();
@@ -52,3 +61,57 @@ test("TC-15-01 作品のスクリプトが動き、375pxでも横にはみ出さ
     (frameBox?.y ?? 0) + (frameBox?.height ?? 0),
   );
 });
+
+for (const [width, height, ratio] of [
+  [1280, 800, 0.65],
+  [375, 700, 0.6],
+] as const) {
+  test(`幅${width}pxでDropを全幅に表示し、下書きを保って開閉する`, async ({
+    page,
+    newContext,
+  }) => {
+    const work = await publish(page, versionHtml(1));
+    const guest = await openAsGuest(newContext, work.url);
+    await guest.setViewportSize({ width, height });
+    const toggle = guest.locator('button[aria-controls="feedback-panel"]');
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(toggle).toHaveAccessibleName(
+      width === 375 ? "コメント 0件、リアクション 0件" : "コメント 0件",
+    );
+    const frame = guest.locator("iframe");
+    const closed = await frame.evaluate((e) =>
+      e.getBoundingClientRect().toJSON(),
+    );
+    expect(closed.x).toBe(0);
+    expect(closed.width).toBe(width);
+    expect(closed.height).toBeGreaterThanOrEqual(height * ratio);
+    if (width === 375) await expect(reaction(guest, "いいね", 0)).toBeHidden();
+    else await expect(reaction(guest, "いいね", 0)).toBeVisible();
+    await openFeedback(guest);
+    const opened = await frame.evaluate((e) =>
+      e.getBoundingClientRect().toJSON(),
+    );
+    expect(opened.height).toBeLessThan(closed.height);
+    expect(opened.bottom).toBeLessThanOrEqual(
+      await guest
+        .locator("[data-feedback-bar]")
+        .evaluate((e) => e.getBoundingClientRect().top),
+    );
+    expect(
+      await guest.evaluate(() => document.documentElement.scrollHeight),
+    ).toBe(height);
+    await react(guest, "いいね", 0);
+    const draft = guest.getByLabel("コメントの本文");
+    await draft.fill("途中");
+    await toggle.click();
+    await expect(draft).toBeHidden();
+    if (width === 375) {
+      await expect(toggle).toHaveAccessibleName(
+        "コメント 0件、リアクション 1件",
+      );
+      await expect(reaction(guest, "いいね", 1)).toBeHidden();
+    }
+    await openFeedback(guest);
+    await expect(draft).toHaveValue("途中");
+  });
+}

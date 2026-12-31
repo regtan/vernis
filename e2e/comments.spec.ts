@@ -1,9 +1,9 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "./fixtures/account";
-import { expectNoHorizontalScroll } from "./fixtures/inspect";
+import { analyze, expectNoHorizontalScroll } from "./fixtures/inspect";
 import {
   comments,
   openAsGuest,
+  openFeedback,
   postComment,
   publish,
   versionHtml,
@@ -15,11 +15,13 @@ test("TC-12-01 TC-12-03 TC-12-04 TC-13-02 ゲストが投稿し、自分のコ�
 }) => {
   const work = await publish(page, versionHtml(1));
   const guest = await openAsGuest(newContext, work.url);
+  await openFeedback(guest);
   await expect(guest.getByText("コメントはまだありません。")).toBeVisible();
   expect(await guest.context().cookies()).toEqual([]);
   await postComment(guest, "1行目\n2行目", "ゲストA");
   await postComment(guest, "次の\n感想");
   await guest.reload();
+  await openFeedback(guest);
   await expect(comments(guest)).toHaveCount(2);
   await expect(guest.getByLabel("名前", { exact: true })).toHaveValue(
     "ゲストA",
@@ -33,6 +35,7 @@ test("TC-12-01 TC-12-03 TC-12-04 TC-13-02 ゲストが投稿し、自分のコ�
   await expect(guest.getByRole("button", { name: /返信/ })).toHaveCount(0);
 
   const other = await openAsGuest(newContext, work.url);
+  await openFeedback(other);
   await expect(comments(other)).toHaveCount(2);
   await expect(
     comments(other).getByRole("button", { name: /削除する/ }),
@@ -51,6 +54,7 @@ test("TC-12-01 TC-12-03 TC-12-04 TC-13-02 ゲストが投稿し、自分のコ�
     .click();
   await expect(guest.getByText("コメントを削除しました")).toBeVisible();
   await guest.reload();
+  await openFeedback(guest);
   await expect(comments(guest)).toHaveCount(1);
   await expect(comments(guest)).toContainText("次の");
 });
@@ -61,8 +65,10 @@ test("TC-12-02 TC-13-01 投稿者は表示名で投稿し、他人のコメン�
 }) => {
   const work = await publish(page, versionHtml(1));
   const guest = await openAsGuest(newContext, work.url);
+  await openFeedback(guest);
   await postComment(guest, "ゲストの感想", "ゲストA");
   await page.goto(work.url);
+  await openFeedback(page);
   await expect(page.getByLabel("名前", { exact: true })).toHaveCount(0);
   await postComment(page, "投稿者の返事");
   await expect(comments(page)).toHaveCount(2);
@@ -77,6 +83,7 @@ test("TC-12-02 TC-13-01 投稿者は表示名で投稿し、他人のコメン�
     .click();
   await expect(comments(page)).toHaveCount(1);
   await guest.reload();
+  await openFeedback(guest);
   await expect(comments(guest)).toHaveCount(1);
   await expect(comments(guest)).toContainText("投稿者の返事");
 });
@@ -87,14 +94,17 @@ test("TC-10-01 版を追加、削除しても、コメントは元の版番号�
 }) => {
   const work = await publish(page, versionHtml(1));
   const guest = await openAsGuest(newContext, work.url);
+  await openFeedback(guest);
   await postComment(guest, "v1への感想", "ゲストA");
   await work.addVersion(versionHtml(2));
   await guest.reload();
+  await openFeedback(guest);
   await expect(comments(guest)).toContainText("v1、");
   await postComment(guest, "v2への感想");
   await work.addVersion(versionHtml(3));
   await work.deleteVersion(2);
   await guest.reload();
+  await openFeedback(guest);
   await expect(comments(guest).nth(1)).toContainText("v2（削除済み）");
   await expect(guest.getByRole("combobox", { name: "版" })).toHaveText(
     "v3（最新）v1",
@@ -107,6 +117,7 @@ test("TC-19-E03 通信が切れても入力が残り、復旧後にそのまま�
 }) => {
   const work = await publish(page, versionHtml(1));
   const guest = await openAsGuest(newContext, work.url);
+  await openFeedback(guest);
   await expect(guest.getByText("コメントはまだありません。")).toBeVisible();
   await guest.getByLabel("名前", { exact: true }).fill("ゲストA");
   await guest.getByLabel("コメントの本文").fill("感想");
@@ -127,15 +138,13 @@ test("作品ページは375pxに収まり、アクセシビリティの違反が
 }) => {
   const work = await publish(page, versionHtml(1), versionHtml(2));
   const guest = await openAsGuest(newContext, work.url);
+  await openFeedback(guest);
   await guest.setViewportSize({ width: 375, height: 700 });
   await postComment(guest, "長".repeat(300), "a".repeat(30));
   await guest.getByRole("combobox", { name: "版" }).selectOption("1");
   await expect(guest.getByText("過去の版（v1）")).toBeVisible();
   await expectNoHorizontalScroll(guest);
-  const axe = await new AxeBuilder({ page: guest })
-    .exclude("iframe")
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-    .analyze();
+  const axe = await analyze(guest, "iframe");
   expect(axe.violations).toEqual([]);
   expect(axe.incomplete).toEqual([]);
 });

@@ -117,6 +117,9 @@ test("最初のコメントとリアクションを、重ねて送らない", as
           release = () => resolve(undefined as never);
         })
       : undefined;
+  await act(async () =>
+    screen.getByRole("button", { name: /^コメント/, expanded: false }).click(),
+  );
   fill("名前", "ゲスト");
   fill("コメントの本文", "感想");
   click("コメントする");

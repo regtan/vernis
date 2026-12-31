@@ -5,7 +5,7 @@ import type { FrameLocator, Page } from "@playwright/test";
 import local from "../apps/web/local.json" with { type: "json" };
 import { expect, origin, test } from "./fixtures/account";
 import { assertLoopback } from "./fixtures/isolation-target";
-import { publish } from "./fixtures/work";
+import { openFeedback, publish } from "./fixtures/work";
 
 const names = [
   "親の画面の読み取り",
@@ -142,6 +142,7 @@ test("TC-15-E01 TC-15-E02 埋め込んだ作品は、本体の画面、保存領
   expect(await works()).toEqual(before);
 
   // 本体の操作を挟み、遅れて移動が起きないことも確かめる
+  await openFeedback(page);
   await page.getByLabel("コメントの本文").fill("画面は残っている");
   await page.getByRole("button", { name: "コメントする" }).click();
   await expect(page.getByText("コメントを投稿しました")).toBeVisible();
@@ -170,6 +171,7 @@ test("作品が開いた別の窓からも、元の画面を動かせない", as
     type: "結果",
     description: `最上位の移動 ${topMove}、親の移動 ${parentMove}、親の読み取り ${read}`,
   });
+  await openFeedback(page);
   await page.getByLabel("コメントの本文").fill("画面は残っている");
   await page.getByRole("button", { name: "コメントする" }).click();
   await expect(page.getByText("コメントを投稿しました")).toBeVisible();

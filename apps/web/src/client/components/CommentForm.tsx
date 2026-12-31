@@ -94,7 +94,7 @@ export function CommentForm({
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 [&>form]:space-y-2">
       <Form
         schema={user ? memberSchema : guestSchema}
         submit={submit}
@@ -122,7 +122,7 @@ export function CommentForm({
               multiline
               label="コメントの本文"
               name="body"
-              rows={4}
+              rows={2}
               hint={`${LIMITS.commentChars}文字まで。表示中のv${versionNo}へのコメントになります。`}
               value={body}
               onChange={(event) => {

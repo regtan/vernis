@@ -62,7 +62,14 @@ export const workFrame = (page: Page) =>
 export const comments = (page: Page) =>
   page.getByRole("list", { name: "コメントの一覧" }).getByRole("listitem");
 
+export async function openFeedback(page: Page) {
+  const toggle = page.locator('button[aria-controls="feedback-panel"]');
+  if ((await toggle.getAttribute("aria-expanded")) === "false")
+    await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+}
 export async function postComment(page: Page, body: string, name?: string) {
+  await openFeedback(page);
   if (name !== undefined)
     await page.getByLabel("名前", { exact: true }).fill(name);
   await page.getByLabel("コメントの本文").fill(body);

@@ -66,7 +66,32 @@ test("最新の版を、決めた許可だけで隔離して表示する", async
     "v1",
   ]);
   screen.getByRole("heading", { name: "リアクション" });
+});
+
+test("下部パネルは閉じて始まり、開閉しても下書きとiframeを保つ", async () => {
+  serve(() => Response.json(shared(1)));
+  showApp("/w/s1", null);
+  const toggle = await screen.findByRole("button", {
+    name: /^コメント 0件/,
+    expanded: false,
+  });
+  expect(screen.queryByRole("heading", { name: "コメント" })).toBeNull();
+  const original = frame();
+  toggle.focus();
+  fireEvent.click(toggle);
+  expect(document.activeElement).toBe(toggle);
   screen.getByRole("heading", { name: "コメント" });
+  fireEvent.change(screen.getByLabelText("コメントの本文"), {
+    target: { value: "下書き" },
+  });
+  fireEvent.click(toggle);
+  expect(document.getElementById("feedback-panel")?.hidden).toBe(true);
+  fireEvent.click(toggle);
+  expect(
+    screen.getByRole<HTMLTextAreaElement>("textbox", { name: /コメントの本文/ })
+      .value,
+  ).toBe("下書き");
+  expect(frame()).toBe(original);
 });
 
 test("前に選んだ版の読み込みが後から終わっても、表示は戻らない", async () => {

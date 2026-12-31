@@ -34,6 +34,11 @@ const value = (label: string) =>
   screen.getByLabelText<HTMLInputElement>(label).value;
 async function open(session: Parameters<typeof showApp>[1] = null) {
   showApp("/w/s1", session);
+  const toggle = await screen.findByRole("button", {
+    name: /^コメント/,
+    expanded: false,
+  });
+  await act(async () => toggle.click());
   await screen.findByRole("button", { name: "コメントする" });
 }
 const answer = (name: string) =>
@@ -61,8 +66,10 @@ test("51件を、続きを含めて重複なく古い順に並べる", async () 
   serveWork(Array.from({ length: 51 }, (_, i) => comment(`${i}`)));
   await open();
   await waitFor(() => expect(rows()).toHaveLength(50));
+  screen.getByRole("button", { name: /^コメント 50件以上/ });
   click("続きを読み込む");
   await waitFor(() => expect(rows()).toHaveLength(51));
+  screen.getByRole("button", { name: /^コメント 51件(?!以上)/ });
   expect(rows().map(({ dataset }) => dataset.row)).toEqual(
     Array.from({ length: 51 }, (_, i) => `${i}`),
   );

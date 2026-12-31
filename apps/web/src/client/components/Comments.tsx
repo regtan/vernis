@@ -4,7 +4,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import type { Comment } from "@vernis/shared";
-import { useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useState } from "react";
 import { requestVoid } from "../api";
 import { commentsPath, commentsQuery, isGone, writeFeed } from "../feedback";
 import { formatDateTime } from "../format";
@@ -15,19 +15,33 @@ import { KeepPosition } from "./KeepPosition";
 import { LoadMore } from "./LoadMore";
 import { Loading } from "./Status";
 
+export function useComments(shareId: string) {
+  const query = commentsQuery(shareId);
+  const list = useInfiniteQuery(query);
+  // 取得の間に増減があると、同じコメントが2度届くことがある
+  const items = list.data && [
+    ...new Map(
+      list.data.pages.flatMap((page) => page.items).map((c) => [c.id, c]),
+    ).values(),
+  ];
+  return { items, list, query };
+}
+
 export function Comments({
   shareId,
   versionNo,
   versionDeleted,
+  heading,
+  comments,
 }: {
   shareId: string;
   versionNo: number;
   versionDeleted: boolean;
+  heading: RefObject<HTMLHeadingElement | null>;
+  comments: ReturnType<typeof useComments>;
 }) {
   const client = useQueryClient();
-  const heading = useRef<HTMLHeadingElement>(null);
-  const query = commentsQuery(shareId);
-  const list = useInfiniteQuery(query);
+  const { items, list, query } = comments;
   const [target, setTarget] = useState<Comment | null>(null);
   const [notice, setNotice] = useState<{ text: string } | null>(null);
   const remove = useMutation({
@@ -65,64 +79,55 @@ export function Comments({
   // 押したボタンが消えるため、一覧の先頭から操作を続けられるようにする
   useEffect(() => {
     if (notice) heading.current?.focus();
-  }, [notice]);
+  }, [notice, heading]);
 
-  // 取得の間に増減があると、同じコメントが2度届くことがある
-  const items = list.data && [
-    ...new Map(
-      list.data.pages.flatMap((page) => page.items).map((c) => [c.id, c]),
-    ).values(),
-  ];
   return (
-    <section aria-labelledby="comments" className="space-y-5">
-      <h2
-        id="comments"
-        ref={heading}
-        tabIndex={-1}
-        className="text-lg font-bold"
-      >
-        コメント
-      </h2>
-      <CommentForm
-        shareId={shareId}
-        versionNo={versionNo}
-        versionDeleted={versionDeleted}
-      />
-      <p role="status" className="text-sm">
-        {notice?.text}
-      </p>
-      {list.isPending && !list.isError && <Loading />}
-      {items?.length === 0 && (
-        <p className="text-muted">コメントはまだありません。</p>
-      )}
-      {items && items.length > 0 && (
-        <KeepPosition ids={items.map(({ id }) => id)}>
-          <ol
-            aria-label="コメントの一覧"
-            className="divide-y divide-line border-y border-line"
-          >
-            {items.map((comment) => (
-              <CommentRow
-                key={comment.id}
-                comment={comment}
-                onDelete={() => {
-                  remove.reset();
-                  setNotice(null);
-                  setTarget(comment);
-                }}
-              />
-            ))}
-          </ol>
-        </KeepPosition>
-      )}
-      <LoadMore
-        label="続きを読み込む"
-        list={{
-          ...list,
-          // 定期的な更新の失敗は、次の更新で取り戻すため知らせない
-          isError: list.isError && (!list.data || list.isFetchNextPageError),
-        }}
-      />
+    <>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <CommentForm
+          shareId={shareId}
+          versionNo={versionNo}
+          versionDeleted={versionDeleted}
+        />
+        <div className="space-y-3">
+          <p role="status" className="text-sm empty:mb-0">
+            {notice?.text}
+          </p>
+          {list.isPending && !list.isError && <Loading />}
+          {items?.length === 0 && (
+            <p className="text-muted">コメントはまだありません。</p>
+          )}
+          {items && items.length > 0 && (
+            <KeepPosition ids={items.map(({ id }) => id)}>
+              <ol
+                aria-label="コメントの一覧"
+                className="divide-y divide-line border-y border-line"
+              >
+                {items.map((comment) => (
+                  <CommentRow
+                    key={comment.id}
+                    comment={comment}
+                    onDelete={() => {
+                      remove.reset();
+                      setNotice(null);
+                      setTarget(comment);
+                    }}
+                  />
+                ))}
+              </ol>
+            </KeepPosition>
+          )}
+          <LoadMore
+            label="続きを読み込む"
+            list={{
+              ...list,
+              // 定期的な更新の失敗は、次の更新で取り戻すため知らせない
+              isError:
+                list.isError && (!list.data || list.isFetchNextPageError),
+            }}
+          />
+        </div>
+      </div>
       {target && (
         <ConfirmDialog
           title="コメントを削除しますか"
@@ -136,7 +141,7 @@ export function Comments({
           さんのコメントを削除します。元には戻せません。
         </ConfirmDialog>
       )}
-    </section>
+    </>
   );
 }
 

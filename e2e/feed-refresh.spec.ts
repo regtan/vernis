@@ -2,6 +2,7 @@ import { expect, origin, test } from "./fixtures/account";
 import {
   comments,
   openAsGuest,
+  openFeedback,
   postComment,
   publish,
   react,
@@ -18,9 +19,11 @@ test("TC-11-02 他の人のコメントとリアクションが、30秒で反映
   const viewer = await context.newPage();
   await viewer.clock.install();
   await viewer.goto(work.url);
+  await openFeedback(viewer);
   await expect(viewer.getByText("コメントはまだありません。")).toBeVisible();
   await expect(reaction(viewer, "いいね", 0)).toBeVisible();
   const guest = await openAsGuest(newContext, work.url);
+  await openFeedback(guest);
   await postComment(guest, "新しい感想", "ゲストA");
   await react(guest, "いいね", 0);
   await expect(viewer.getByText("新しい感想")).toHaveCount(0);
@@ -49,10 +52,19 @@ test("上の行が消えても、読んでいる行の位置と下書きを保�
   const viewer = await context.newPage();
   await viewer.clock.install();
   await viewer.goto(work.url);
+  await openFeedback(viewer);
   await expect(comments(viewer)).toHaveCount(50);
   await viewer.getByLabel("コメントの本文").fill("書きかけ");
   const reading = viewer.getByText("感想20。");
-  await reading.evaluate((element) => element.scrollIntoView());
+  const panel = viewer.locator("#feedback-panel");
+  await reading.evaluate((element) =>
+    element.scrollIntoView({ block: "center" }),
+  );
+  expect(await panel.evaluate((element) => element.scrollTop)).toBeGreaterThan(
+    0,
+  );
+  await expect(reading).toBeInViewport();
+  expect(await viewer.evaluate(() => window.scrollY)).toBe(0);
   const before = await reading.boundingBox();
   // 投稿者の回数制限を使い切っているため、別のIPアドレスから消す
   for (const id of ids.slice(0, 3)) {
@@ -64,6 +76,8 @@ test("上の行が消えても、読んでいる行の位置と下書きを保�
   await viewer.clock.fastForward(30_000);
   await expect(viewer.getByText("感想0。")).toHaveCount(0);
   await expect(viewer.getByText("感想50。")).toHaveCount(1);
+  await expect(reading).toBeInViewport();
+  expect(await viewer.evaluate(() => window.scrollY)).toBe(0);
   const after = await reading.boundingBox();
   expect(Math.abs((after?.y ?? 0) - (before?.y ?? 0))).toBeLessThan(2);
   await expect(viewer.getByLabel("コメントの本文")).toHaveValue("書きかけ");
@@ -75,6 +89,7 @@ test("TC-19-E04 閲覧中に作品や版が消えたら、投稿したときに�
 }) => {
   const work = await publish(page, versionHtml(1), versionHtml(2));
   const guest = await openAsGuest(newContext, work.url);
+  await openFeedback(guest);
   await guest.getByLabel("名前", { exact: true }).fill("ゲストA");
   await guest.getByLabel("コメントの本文").fill("感想");
   await work.deleteVersion(2);
