@@ -5,12 +5,16 @@ import { Reactions } from "./Reactions";
 import { ErrorNotice } from "./Status";
 
 export function Feedback({
+  title,
+  ownerName,
   shareId,
   versionNo,
   versionDeleted,
   autoRefresh,
   onAutoRefresh,
 }: {
+  title: string;
+  ownerName: string;
   shareId: string;
   versionNo: number;
   versionDeleted: boolean;
@@ -121,6 +125,9 @@ export function Feedback({
             >
               コメント
             </h2>
+            <p className="mx-3 min-w-0 flex-1 text-sm text-muted wrap-anywhere max-sm:order-first max-sm:mx-0 max-sm:basis-full max-sm:pt-2">
+              {title}（投稿者 {ownerName}）
+            </p>
             <label className="flex min-h-11 items-center gap-2 text-sm">
               <input
                 type="checkbox"

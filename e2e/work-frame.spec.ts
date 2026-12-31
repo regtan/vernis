@@ -1,9 +1,10 @@
-import { expect, test } from "./fixtures/account";
+import { expect, newAccount, test } from "./fixtures/account";
 import { expectNoHorizontalScroll } from "./fixtures/inspect";
 import {
   openAsGuest,
   openFeedback,
   publish,
+  publishAs,
   react,
   reaction,
   versionHtml,
@@ -18,10 +19,10 @@ test("TC-09-01 TC-09-02 最新の版を表示し、過去の版と切り替え�
   const guest = await openAsGuest(newContext, work.url);
   const frame = workFrame(guest);
   await expect(frame.getByText("版の目印2。")).toBeVisible();
-  await guest.getByRole("combobox", { name: "版" }).selectOption("1");
+  await guest.getByRole("combobox", { name: "rev" }).selectOption("1");
   await expect(frame.getByText("版の目印1。")).toBeVisible();
-  await expect(guest.getByText("過去の版（v1）")).toBeVisible();
-  await guest.getByRole("button", { name: "最新の版を見る" }).click();
+  await expect(guest.getByText("過去のrev1")).toBeVisible();
+  await guest.getByRole("button", { name: "最新のrevを見る" }).click();
   await expect(frame.getByText("版の目印2。")).toBeVisible();
 });
 
@@ -33,8 +34,8 @@ test("TC-10-02 最新の版を削除すると、残る最新の版を表示す�
   await work.deleteVersion(3);
   const guest = await openAsGuest(newContext, work.url);
   await expect(workFrame(guest).getByText("版の目印2。")).toBeVisible();
-  await expect(guest.getByRole("combobox", { name: "版" })).toHaveText(
-    "v2（最新）v1",
+  await expect(guest.getByRole("combobox", { name: "rev" })).toHaveText(
+    "rev2（最新）rev1",
   );
 });
 
@@ -64,7 +65,7 @@ test("TC-15-01 作品のスクリプトが動き、375pxでも横にはみ出さ
 
 for (const [width, height, ratio] of [
   [1280, 800, 0.85],
-  [375, 700, 0.75],
+  [375, 700, 0.85],
   [320, 700, 0.7],
 ] as const) {
   test(`幅${width}pxでDropを全幅に表示し、下書きを保って開閉する`, async ({
@@ -139,3 +140,67 @@ for (const [width, height, ratio] of [
     await expect(draft).toHaveValue("途中");
   });
 }
+
+test("長いタイトルと投稿者名でもヘッダーは1段で、パネルで全文を読める", async ({
+  page,
+  newContext,
+}) => {
+  const title = "空".repeat(100);
+  const displayName = "花".repeat(30);
+  const work = await publishAs(
+    page,
+    { ...newAccount(), displayName },
+    versionHtml(1).replace("朝の空", title),
+    versionHtml(2),
+  );
+  await page.goto(work.url);
+  const guest = await openAsGuest(newContext, work.url);
+  for (const viewer of [page, guest]) {
+    for (const width of [320, 1280]) {
+      await viewer.setViewportSize({ width, height: 800 });
+      const header = viewer.getByRole("banner");
+      await expect(
+        header.getByRole(viewer === page ? "button" : "link", {
+          name: viewer === page ? "メニュー" : "ログイン",
+        }),
+      ).toBeVisible();
+      await expect(
+        header.getByRole("heading", { level: 1, name: title }),
+      ).toHaveAttribute("title", title);
+      await expect(header.locator("p[title]")).toHaveAttribute(
+        "title",
+        displayName,
+      );
+      for (const line of [header.locator("h1"), header.locator("p[title]")]) {
+        await expect(line).toBeVisible();
+        await expect(line).toHaveCSS("text-overflow", "ellipsis");
+        await expect(line).toHaveCSS("white-space", "nowrap");
+        expect(await line.evaluate((e) => e.clientWidth)).toBeGreaterThan(24);
+      }
+      const picker = header.getByRole("combobox", { name: "rev", exact: true });
+      await expect(picker).toHaveValue("2");
+      expect(
+        await picker.evaluate((e) => e.getBoundingClientRect().height),
+      ).toBeGreaterThanOrEqual(44);
+      expect(
+        await header.evaluate((e) => e.getBoundingClientRect().height),
+      ).toBeLessThanOrEqual(55);
+      await expectNoHorizontalScroll(viewer);
+      await openFeedback(viewer);
+      const full = viewer
+        .locator("#feedback-panel")
+        .getByText(`${title}（投稿者 ${displayName}）`, { exact: true });
+      await expect(full).toBeVisible();
+      expect(
+        await full.evaluate(
+          (e) =>
+            e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight,
+        ),
+      ).toBe(true);
+      await expectNoHorizontalScroll(viewer);
+      await viewer
+        .getByRole("button", { name: "コメントとリアクションを閉じる" })
+        .click();
+    }
+  }
+});

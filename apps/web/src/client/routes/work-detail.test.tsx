@@ -86,20 +86,22 @@ const confirm = (name = "削除する") =>
 test("有効な版が1件なら、版は削除できず作品の削除を案内する", async () => {
   serve({ versions: [version(1), version(2, true)] });
   showApp("/works/w1", alice);
-  await screen.findByText(/最後の版は削除できません/);
+  await screen.findByText(/最後のrevは削除できません/);
   screen.getByText("削除済み");
-  expect(screen.queryByRole("button", { name: /^v\d+を削除する$/ })).toBeNull();
-  expect(button("版を追加する").disabled).toBe(false);
+  expect(
+    screen.queryByRole("button", { name: /^rev\d+を削除する$/ }),
+  ).toBeNull();
+  expect(button("revを追加する").disabled).toBe(false);
 });
 
 test("有効な版が20件なら、追加できず不要な版の削除を案内する", async () => {
   const deleted = [version(21, true), version(22, true)];
   serve({ versions: [...versions(20), ...deleted], latestVersionNo: 20 });
   showApp("/works/w1", alice);
-  await screen.findByText(/不要な版を削除してください/);
-  expect(button("版を追加する").disabled).toBe(true);
+  await screen.findByText(/不要なrevを削除してください/);
+  expect(button("revを追加する").disabled).toBe(true);
   expect(
-    screen.getAllByRole("button", { name: /^v\d+を削除する$/ }),
+    screen.getAllByRole("button", { name: /^rev\d+を削除する$/ }),
   ).toHaveLength(20);
   screen.getByText(/機密情報を載せないでください/);
 });
@@ -136,7 +138,7 @@ test("保存に失敗しても入力が残り、処理中は他の操作を止�
   fill("Dropのタイトル", "夜");
   click("保存する");
   await waitFor(() => expect(button("保存中").disabled).toBe(true));
-  for (const name of ["v1を削除する", "版を追加する", "Dropを削除する"])
+  for (const name of ["rev1を削除する", "revを追加する", "Dropを削除する"])
     expect(button(name).disabled).toBe(true);
   await act(async () => reply(failure(500, "INTERNAL_ERROR")));
   await screen.findByRole("alert");
@@ -159,18 +161,18 @@ test("別の画面との競合は、一覧を取り直して理由を示す", as
   });
   showApp("/works/w1", alice);
   await screen.findByText("最新");
-  click("v1を削除する");
+  click("rev1を削除する");
   confirm();
-  await screen.findByText(/すでに削除されています。最新の版はv3です/);
+  await screen.findByText(/すでに削除されています。最新のrevはrev3です/);
   expect(screen.queryByRole("dialog")).toBeNull();
-  await waitFor(() => expect(button("v3を削除する").disabled).toBe(false));
-  click("v3を削除する");
+  await waitFor(() => expect(button("rev3を削除する").disabled).toBe(false));
+  click("rev3を削除する");
   confirm();
   await waitFor(() =>
-    expect(screen.getByRole("alert").textContent).toContain("最後の版"),
+    expect(screen.getByRole("alert").textContent).toContain("最後のrev"),
   );
   // 理由に加えて、版の一覧の案内も変わる
-  expect(await screen.findAllByText(/最後の版は削除できません/)).toHaveLength(
+  expect(await screen.findAllByText(/最後のrevは削除できません/)).toHaveLength(
     2,
   );
 });
@@ -206,7 +208,7 @@ test("非公開の作品も管理でき、公開に戻す操作はない", async
   serve({ hidden: true, versions: versions(2), latestVersionNo: 2 });
   showApp("/works/w1", alice);
   await screen.findByText(/運営者が非公開にしています/);
-  for (const name of ["保存する", "v2を削除する", "Dropを削除する"])
+  for (const name of ["保存する", "rev2を削除する", "Dropを削除する"])
     expect(button(name).disabled).toBe(false);
   expect(screen.queryByRole("button", { name: /公開/ })).toBeNull();
 });

@@ -58,7 +58,7 @@ export function addVersion(id: string, file: File) {
       method: "POST",
       body,
     }),
-    "版を追加できたか確認できませんでした。版の一覧に新しい版がなければ、もう一度追加してください。",
+    "revを追加できたか確認できませんでした。revの一覧に新しいrevがなければ、もう一度追加してください。",
   );
 }
 

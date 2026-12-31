@@ -20,7 +20,7 @@ const htmlFile = (body: string) => ({
   ),
 });
 const versionRow = (page: Page, no: number) =>
-  page.getByRole("listitem").filter({ hasText: new RegExp(`^v${no}`) });
+  page.getByRole("listitem").filter({ hasText: new RegExp(`^rev${no}`) });
 const isDelete = (page: Page) =>
   page.waitForResponse((response) => response.request().method() === "DELETE");
 
@@ -66,8 +66,8 @@ test("TC-03-03 TC-07-02 未確認の投稿者が、投稿から削除まで完�
   await page.getByRole("link", { name: "夜の空" }).click();
 
   await page.getByLabel("HTMLファイル").setInputFiles(htmlFile("v2"));
-  await page.getByRole("button", { name: "版を追加する" }).click();
-  await expect(page.getByText("v2を追加しました。")).toBeVisible();
+  await page.getByRole("button", { name: "revを追加する" }).click();
+  await expect(page.getByText("rev2を追加しました。")).toBeVisible();
   await page.reload();
   await expect(versionRow(page, 2)).toContainText("最新");
   await expect(versionRow(page, 1)).toBeVisible();
@@ -83,7 +83,7 @@ test("TC-03-03 TC-07-02 未確認の投稿者が、投稿から削除まで完�
     expect(axe.incomplete).toEqual([]);
   };
   await check();
-  await page.getByRole("button", { name: "v2を削除する" }).click();
+  await page.getByRole("button", { name: "rev2を削除する" }).click();
   await check();
   const versionDeleted = isDelete(page);
   await page
@@ -91,14 +91,14 @@ test("TC-03-03 TC-07-02 未確認の投稿者が、投稿から削除まで完�
     .getByRole("button", { name: "削除する" })
     .click();
   expect((await versionDeleted).status()).toBe(204);
-  await expect(page.getByText("v2を削除しました。")).toBeVisible();
+  await expect(page.getByText("rev2を削除しました。")).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "版", exact: true }),
+    page.getByRole("heading", { name: "rev", exact: true }),
   ).toBeFocused();
   await page.reload();
   await expect(versionRow(page, 2)).toContainText("削除済み");
   await expect(versionRow(page, 1)).toContainText("最新");
-  await expect(page.getByText("最後の版は削除できません")).toBeVisible();
+  await expect(page.getByText("最後のrevは削除できません")).toBeVisible();
   await expect(page.getByText(url)).toBeVisible();
 
   const remove = page.getByRole("button", { name: "Dropを削除する" });
@@ -157,8 +157,8 @@ test("TC-07-01 Dropsのサムネイルは最新版を表示し、ダイアログ
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(heading(page, "Edit Drop")).toBeVisible();
   await page.getByLabel("HTMLファイル").setInputFiles(htmlFile("v3"));
-  await page.getByRole("button", { name: "版を追加する" }).click();
-  await expect(page.getByText("v3を追加しました。")).toBeVisible();
+  await page.getByRole("button", { name: "revを追加する" }).click();
+  await expect(page.getByText("rev3を追加しました。")).toBeVisible();
   await page.getByRole("link", { name: "Dropsへ戻る" }).click();
   await expect(frame.contentFrame().getByText("v3")).toBeVisible();
   expect(dialogs).toEqual([]);

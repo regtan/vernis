@@ -45,11 +45,11 @@ test("TC-08-01 TC-08-02 TC-11-01 TC-11-E01 投稿者とゲスト2人で、公開
     await expect(workFrame(a).getByText("版の目印2。")).toBeVisible();
     await keepUrl();
     await openFeedback(a);
-    await expect(comments(a)).toContainText("v1、");
+    await expect(comments(a)).toContainText("rev1、");
     await expect(reaction(a, "いいね", 1)).toBeVisible();
-    await a.getByRole("combobox", { name: "版" }).selectOption("1");
+    await a.getByRole("combobox", { name: "rev" }).selectOption("1");
     await expect(workFrame(a).getByText("版の目印1。")).toBeVisible();
-    await a.getByRole("button", { name: "最新の版を見る" }).click();
+    await a.getByRole("button", { name: "最新のrevを見る" }).click();
     await expect(workFrame(a).getByText("版の目印2。")).toBeVisible();
   });
 

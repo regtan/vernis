@@ -143,8 +143,8 @@ test("作品が消えたら外し、版だけが消えたら最新へ案内す�
       versions: server.work.versions.slice(0, 1),
     };
   await cycle();
-  await screen.findByText("この版（v2）は削除されました。");
-  screen.getByRole("button", { name: "最新の版を見る" });
+  await screen.findByText("rev2は削除されました。");
+  screen.getByRole("button", { name: "最新のrevを見る" });
   expect(
     screen.getByRole<HTMLButtonElement>("button", { name: "コメントする" })
       .disabled,

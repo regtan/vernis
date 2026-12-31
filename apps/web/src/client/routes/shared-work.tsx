@@ -1,11 +1,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
 import type { SharedWork as Work } from "@vernis/shared";
-import { useState } from "react";
+import { useContext, useState } from "react";
+import { createPortal } from "react-dom";
 import { ApiFailure } from "../api";
 import { Button } from "../components/Button";
 import { Feedback } from "../components/Feedback";
-import { inputClass } from "../components/Field";
+import { HeaderSlot } from "../components/Layout";
 import { ErrorNotice, Loading, NotFound } from "../components/Status";
 import { WorkFrame } from "../components/WorkFrame";
 import { refreshShared, sharedQuery } from "../shared";
@@ -32,6 +33,7 @@ export function SharedWork() {
 
 function Viewer({ shareId, work }: { shareId: string; work: Work }) {
   usePageTitle(work.title);
+  const slot = useContext(HeaderSlot);
   const [autoRefresh, setAutoRefresh] = useState(true);
   useFeedRefresh(shareId, autoRefresh);
   const client = useQueryClient();
@@ -44,43 +46,75 @@ function Viewer({ shareId, work }: { shareId: string; work: Work }) {
   };
   const latestButton = (
     <Button variant="secondary" onClick={() => select(work.latestVersionNo)}>
-      最新の版を見る
+      最新のrevを見る
     </Button>
   );
   return (
     <div className="shared-viewer flex min-w-0 flex-1 flex-col">
-      <div className="grid shrink-0 grid-cols-[1fr_auto] items-center gap-x-3 lg:grid-cols-[auto_auto_1fr_auto] px-4 py-1 text-sm">
-        <h1 className="font-bold wrap-anywhere">{work.title}</h1>
-        <p className="col-span-2 text-muted wrap-anywhere lg:col-span-1">
-          投稿者 {work.ownerName}
-        </p>
-        <label className="col-start-2 row-start-1 flex items-center gap-2 font-semibold lg:col-start-4">
-          版
-          <select
-            className={inputClass}
-            value={versionNo}
-            onChange={(event) => select(Number(event.target.value))}
-          >
-            {!version && (
-              <option value={versionNo} disabled>
-                v{versionNo}（削除済み）
-              </option>
-            )}
-            {work.versions.toReversed().map((v) => (
-              <option key={v.versionNo} value={v.versionNo}>
-                v{v.versionNo}
-                {v.versionNo === work.latestVersionNo && "（最新）"}
-              </option>
-            ))}
-          </select>
-        </label>
-        <p className="col-span-2 text-xs text-muted lg:col-span-1">
-          投稿者が作った内容です。パスワードや個人情報を入力しないでください。
-        </p>
-      </div>
+      {slot &&
+        createPortal(
+          <div className="flex items-center gap-2 border-l border-line pl-2 text-sm sm:gap-4 sm:pl-4">
+            <div className="min-w-0 sm:flex sm:items-center sm:gap-3">
+              <h1 className="truncate font-bold" title={work.title}>
+                {work.title}
+              </h1>
+              <p
+                className="truncate text-xs text-muted sm:text-sm"
+                title={work.ownerName}
+              >
+                <span className="sr-only">投稿者 </span>
+                {work.ownerName}
+              </p>
+            </div>
+            <label className="relative shrink-0 rounded-md has-focus-visible:outline-2 has-focus-visible:outline-offset-2">
+              <span className="sr-only" lang="en">
+                rev
+              </span>
+              <span
+                aria-hidden="true"
+                className="flex min-h-11 items-center gap-1 rounded-md border border-field bg-white px-2 sm:hidden"
+              >
+                rev{versionNo}
+                <svg
+                  aria-hidden="true"
+                  width="12"
+                  height="12"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <path d="M3 6l5 5 5-5" />
+                </svg>
+              </span>
+              <select
+                className="min-h-11 rounded-md border border-field bg-white px-2 max-sm:absolute max-sm:inset-0 max-sm:w-full max-sm:opacity-0"
+                value={versionNo}
+                onChange={(event) => select(Number(event.target.value))}
+              >
+                {!version && (
+                  <option value={versionNo} disabled>
+                    rev{versionNo}（削除済み）
+                  </option>
+                )}
+                {work.versions.toReversed().map((v) => (
+                  <option key={v.versionNo} value={v.versionNo}>
+                    rev{v.versionNo}
+                    {v.versionNo === work.latestVersionNo && "（最新）"}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>,
+          slot,
+        )}
+      <p className="shrink-0 bg-surface px-3 py-0.5 text-xs text-muted sm:px-4">
+        <span className="sr-only sm:not-sr-only">投稿者が作った内容です。</span>
+        パスワードや個人情報を入力しないでください。
+      </p>
       {version && versionNo !== work.latestVersionNo && (
         <div className="flex flex-wrap items-center shrink-0 gap-x-4 bg-surface px-4 text-sm">
-          <p role="status">過去の版（v{versionNo}）を表示しています。</p>
+          <p role="status">過去のrev{versionNo}を表示しています。</p>
           {latestButton}
         </div>
       )}
@@ -92,11 +126,13 @@ function Viewer({ shareId, work }: { shareId: string; work: Work }) {
         />
       ) : (
         <div className="flex-1 space-y-3 rounded-md border border-danger px-4 py-6">
-          <p role="alert">この版（v{versionNo}）は削除されました。</p>
+          <p role="alert">rev{versionNo}は削除されました。</p>
           {latestButton}
         </div>
       )}
       <Feedback
+        title={work.title}
+        ownerName={work.ownerName}
         shareId={shareId}
         versionNo={versionNo}
         versionDeleted={!version}

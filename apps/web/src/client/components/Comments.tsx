@@ -161,7 +161,7 @@ function CommentRow({
       <div className="flex flex-wrap items-center justify-between gap-x-4 text-sm text-muted">
         <p>
           <span>
-            v{comment.versionNo}
+            rev{comment.versionNo}
             {comment.versionDeleted && "（削除済み）"}
           </span>
           、{formatDateTime(comment.createdAt)}

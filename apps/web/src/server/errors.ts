@@ -18,10 +18,10 @@ const conflictMessages: Record<ConflictCode, string> = {
   USERNAME_TAKEN: "このIDはすでに使われています",
   EMAIL_TAKEN: "このメールアドレスはすでに登録されています",
   VERSION_LIMIT:
-    "版が上限の20個に達しています。不要な版を削除してから追加してください",
+    "revが上限の20個に達しています。不要なrevを削除してから追加してください",
   LAST_VERSION:
-    "最後の版は削除できません。公開をやめるには、Dropを削除してください",
-  VERSION_DELETED: "この版は削除されました",
+    "最後のrevは削除できません。公開をやめるには、Dropを削除してください",
+  VERSION_DELETED: "このrevは削除されました",
 };
 export class Conflict extends Error {
   constructor(readonly code: ConflictCode) {

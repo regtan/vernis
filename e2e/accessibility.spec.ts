@@ -168,7 +168,7 @@ test("TC-18-03 TC-18-04 投稿者の画面に、違反と日本語以外の案�
   await visit(page, "作品の管理");
   await page.getByLabel("Dropのタイトル").fill("");
   await submit(page, "保存する");
-  await submit(page, "版を追加する");
+  await submit(page, "revを追加する");
   await expect(page.locator('[aria-invalid="true"]')).toHaveCount(2);
   await visit(page, "作品の管理（入力エラー）");
   await submit(page, "Dropを削除する");
@@ -230,7 +230,9 @@ test("TC-18-01 TC-18-04 共有ページを幅375pxで見て、反応を残せる
   await openFeedback(guest);
   await expect(guest.getByText("コメントはまだありません。")).toBeVisible();
   const known = [
-    (await guest.getByText(/^投稿者 /).innerText()).replace("投稿者 ", ""),
+    await guest
+      .locator("header p[title]")
+      .evaluate((element) => element.getAttribute("title") ?? ""),
   ];
   await visit(guest, "共有（空）", known);
   await submit(guest, "コメントする");
@@ -239,8 +241,8 @@ test("TC-18-01 TC-18-04 共有ページを幅375pxで見て、反応を残せる
   await postComment(guest, "長い感想。".repeat(40) + "a".repeat(200), "ゲスト");
   await react(guest, "いいね", 0);
   await visit(guest, "共有", [...known, "a".repeat(200)]);
-  await guest.getByRole("combobox", { name: "版" }).selectOption("1");
-  await expect(guest.getByText(/過去の版（v1）/)).toBeVisible();
+  await guest.getByRole("combobox", { name: "rev" }).selectOption("1");
+  await expect(guest.getByText(/過去のrev1/)).toBeVisible();
   await visit(guest, "共有（過去の版）", [...known, "a".repeat(200)]);
   await comments(guest).getByRole("button").click();
   await expect(guest.getByRole("dialog")).toBeVisible();

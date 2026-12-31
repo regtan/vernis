@@ -99,15 +99,15 @@ test("TC-10-01 版を追加、削除しても、コメントは元の版番号�
   await work.addVersion(versionHtml(2));
   await guest.reload();
   await openFeedback(guest);
-  await expect(comments(guest)).toContainText("v1、");
+  await expect(comments(guest)).toContainText("rev1、");
   await postComment(guest, "v2への感想");
   await work.addVersion(versionHtml(3));
   await work.deleteVersion(2);
   await guest.reload();
   await openFeedback(guest);
-  await expect(comments(guest).nth(1)).toContainText("v2（削除済み）");
-  await expect(guest.getByRole("combobox", { name: "版" })).toHaveText(
-    "v3（最新）v1",
+  await expect(comments(guest).nth(1)).toContainText("rev2（削除済み）");
+  await expect(guest.getByRole("combobox", { name: "rev" })).toHaveText(
+    "rev3（最新）rev1",
   );
 });
 
@@ -141,8 +141,8 @@ test("作品ページは375pxに収まり、アクセシビリティの違反が
   await openFeedback(guest);
   await guest.setViewportSize({ width: 375, height: 700 });
   await postComment(guest, "長".repeat(300), "a".repeat(30));
-  await guest.getByRole("combobox", { name: "版" }).selectOption("1");
-  await expect(guest.getByText("過去の版（v1）")).toBeVisible();
+  await guest.getByRole("combobox", { name: "rev" }).selectOption("1");
+  await expect(guest.getByText("過去のrev1")).toBeVisible();
   await expectNoHorizontalScroll(guest);
   const axe = await analyze(guest, "iframe");
   expect(axe.violations).toEqual([]);

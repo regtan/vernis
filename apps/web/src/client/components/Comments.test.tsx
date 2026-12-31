@@ -59,7 +59,7 @@ test("名前と本文のタグを文字として示し、改行を残す", async
   expect(body.className).toContain("whitespace-pre-wrap");
   expect(name.querySelector("b")).toBeNull();
   expect(document.querySelector("img")).toBeNull();
-  screen.getByText("v1（削除済み）");
+  screen.getByText("rev1（削除済み）");
 });
 
 test("51件を、続きを含めて重複なく古い順に並べる", async () => {

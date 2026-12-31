@@ -67,6 +67,7 @@ export async function inspect(page: Page, name: string, inputs: string[] = []) {
       "Vernis",
       "ID",
       "Drops",
+      "rev",
       "New Drop",
       "Edit Drop",
       ...inputs,
@@ -94,7 +95,9 @@ export async function inspect(page: Page, name: string, inputs: string[] = []) {
           !element.closest(".sr-only") &&
           getComputedStyle(element).overflow === "hidden" &&
           (element.scrollHeight > element.clientHeight + 1 ||
-            element.scrollWidth > element.clientWidth + 1),
+            // 省略記号を使う行はパネルで全文を読める。縦の欠けは引き続き検査する。
+            (getComputedStyle(element).textOverflow !== "ellipsis" &&
+              element.scrollWidth > element.clientWidth + 1)),
       )
       .map((element) => element.outerHTML.slice(0, 80));
     const wide = document.documentElement.scrollWidth > window.innerWidth;

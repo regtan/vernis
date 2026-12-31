@@ -104,10 +104,10 @@ test("TC-19-E04 閲覧中に作品や版が消えたら、投稿したときに�
   await work.deleteVersion(2);
   const submit = guest.getByRole("button", { name: "コメントする" });
   await submit.click();
-  await expect(guest.getByText("この版（v2）は削除されました。")).toBeVisible();
+  await expect(guest.getByText("rev2は削除されました。")).toBeVisible();
   await expect(guest.getByLabel("コメントの本文")).toHaveValue("感想");
   await expect(guest.getByText("コメントはまだありません。")).toBeVisible();
-  await guest.getByRole("button", { name: "最新の版を見る" }).click();
+  await guest.getByRole("button", { name: "最新のrevを見る" }).click();
   await expect(guest.locator("iframe")).toBeVisible();
   await work.remove();
   await submit.click();

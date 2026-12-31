@@ -123,7 +123,7 @@ export function CommentForm({
               label="コメントの本文"
               name="body"
               rows={2}
-              hint={`${LIMITS.commentChars}文字まで。表示中のv${versionNo}へのコメントになります。`}
+              hint={`${LIMITS.commentChars}文字まで。表示中のrev${versionNo}へのコメントになります。`}
               value={body}
               onChange={(event) => {
                 setBody(event.target.value);
@@ -133,7 +133,7 @@ export function CommentForm({
             />
             {versionDeleted && (
               <p className="text-sm text-danger">
-                削除された版にはコメントできません。最新の版に切り替えてください。
+                削除されたrevにはコメントできません。最新のrevに切り替えてください。
               </p>
             )}
           </>
