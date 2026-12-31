@@ -1,6 +1,7 @@
 import { expect, test } from "./fixtures/account";
 import {
   openAsGuest,
+  openFeedback,
   publish,
   react,
   reaction,
@@ -24,6 +25,7 @@ test("TC-14-01 TC-14-02 6種類を付け、もう一度押すと取り消せる"
   const other = await openAsGuest(newContext, work.url);
   await react(other, "いいね", 0);
   const guest = await openAsGuest(newContext, work.url);
+  await openFeedback(guest);
   await expect(reaction(guest, "いいね", 1)).toHaveAttribute(
     "aria-pressed",
     "false",
@@ -31,6 +33,7 @@ test("TC-14-01 TC-14-02 6種類を付け、もう一度押すと取り消せる"
   for (const [i, label] of labels.entries())
     await react(guest, label, i === 0 ? 1 : 0);
   await guest.reload();
+  await openFeedback(guest);
   for (const [i, label] of labels.entries())
     await expect(reaction(guest, label, i === 0 ? 2 : 1)).toHaveAttribute(
       "aria-pressed",
@@ -38,6 +41,7 @@ test("TC-14-01 TC-14-02 6種類を付け、もう一度押すと取り消せる"
     );
   await react(guest, "いいね", 2);
   await guest.reload();
+  await openFeedback(guest);
   await expect(reaction(guest, "いいね", 1)).toHaveAttribute(
     "aria-pressed",
     "false",

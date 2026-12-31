@@ -31,6 +31,7 @@ test("TC-08-01 TC-08-02 TC-11-01 TC-11-E01 投稿者とゲスト2人で、公開
     await keepUrl();
     await a.reload();
     await b.reload();
+    await openFeedback(a);
     await openFeedback(b);
     await expect(workFrame(b).getByText("版の目印1。")).toBeVisible();
     await expect(comments(b)).toContainText("Aの感想");

@@ -14,15 +14,9 @@ const labels: Record<ReactionKey, string> = {
 export function Reactions({
   items,
   toggle,
-  open,
-}: Pick<ReturnType<typeof useReactions>, "items" | "toggle"> & {
-  open: boolean;
-}) {
+}: Pick<ReturnType<typeof useReactions>, "items" | "toggle">) {
   return (
-    <section
-      aria-labelledby="reactions"
-      className={open ? "block" : "hidden sm:block"}
-    >
+    <section aria-labelledby="reactions" className="min-w-0">
       <h2 id="reactions" className="sr-only">
         リアクション
       </h2>

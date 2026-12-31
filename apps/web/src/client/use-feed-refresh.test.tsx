@@ -53,7 +53,7 @@ test("隠れている間は取得せず、戻ると両方を更新する", async
   server.comments = [comment("1"), comment("2")];
   await setVisibility("visible");
   await screen.findByText("本文2");
-  screen.getByRole("button", { name: /^コメント 2件/, expanded: false });
+  screen.getByRole("button", { name: /開く（コメント 2件/, expanded: false });
   await cycle();
   expect(reads()).toEqual([4, 4]);
   cleanup();

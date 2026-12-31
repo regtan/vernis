@@ -56,7 +56,7 @@ test("上の行が消えても、読んでいる行の位置と下書きを保�
   await expect(comments(viewer)).toHaveCount(50);
   await viewer.getByLabel("コメントの本文").fill("書きかけ");
   const reading = viewer.getByText("感想20。");
-  const panel = viewer.locator("#feedback-panel");
+  const panel = viewer.locator("#feedback-panel [data-scroll-region]");
   await reading.evaluate((element) =>
     element.scrollIntoView({ block: "center" }),
   );
@@ -66,6 +66,15 @@ test("上の行が消えても、読んでいる行の位置と下書きを保�
   await expect(reading).toBeInViewport();
   expect(await viewer.evaluate(() => window.scrollY)).toBe(0);
   const before = await reading.boundingBox();
+  const close = viewer.getByRole("button", {
+    name: "コメントとリアクションを閉じる",
+  });
+  await expect(close).toBeInViewport();
+  await close.click();
+  await openFeedback(viewer);
+  await expect(close).toBeFocused();
+  await expect(reading).toBeInViewport();
+  expect((await reading.boundingBox())?.y).toBe(before?.y);
   // 投稿者の回数制限を使い切っているため、別のIPアドレスから消す
   for (const id of ids.slice(0, 3)) {
     const response = await page.request.delete(`${api}/${id}`, {

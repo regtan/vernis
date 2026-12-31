@@ -355,7 +355,9 @@ test("TC-18-04 キーボードだけで、登録、投稿、管理、閲覧、�
   const toggle = page.locator('button[aria-controls="feedback-panel"]');
   await tabTo(page, toggle);
   await page.keyboard.press("Enter");
-  await expect(toggle).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: "コメントとリアクションを閉じる" }),
+  ).toBeFocused();
   const like = page.getByRole("button", { name: /^いいね / });
   await expect(like).toBeVisible();
   await page.keyboard.press("Tab");

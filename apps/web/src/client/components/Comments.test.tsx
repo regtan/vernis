@@ -66,10 +66,23 @@ test("51件を、続きを含めて重複なく古い順に並べる", async () 
   serveWork(Array.from({ length: 51 }, (_, i) => comment(`${i}`)));
   await open();
   await waitFor(() => expect(rows()).toHaveLength(50));
-  screen.getByRole("button", { name: /^コメント 50件以上/ });
+  click("コメントとリアクションを閉じる");
+  expect(
+    screen.getByRole("button", { name: /開く（コメント 50件以上/ }).textContent,
+  ).toBe("50+");
+  await act(async () =>
+    screen.getByRole("button", { expanded: false }).click(),
+  );
   click("続きを読み込む");
   await waitFor(() => expect(rows()).toHaveLength(51));
-  screen.getByRole("button", { name: /^コメント 51件(?!以上)/ });
+  click("コメントとリアクションを閉じる");
+  expect(
+    screen.getByRole("button", { name: /開く（コメント 51件(?!以上)/ })
+      .textContent,
+  ).toBe("51");
+  await act(async () =>
+    screen.getByRole("button", { expanded: false }).click(),
+  );
   expect(rows().map(({ dataset }) => dataset.row)).toEqual(
     Array.from({ length: 51 }, (_, i) => `${i}`),
   );

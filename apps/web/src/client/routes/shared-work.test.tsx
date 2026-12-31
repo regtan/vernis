@@ -65,6 +65,8 @@ test("最新の版を、決めた許可だけで隔離して表示する", async
     "v3（最新）",
     "v1",
   ]);
+  expect(screen.queryByRole("heading", { name: "リアクション" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { expanded: false }));
   screen.getByRole("heading", { name: "リアクション" });
 });
 
@@ -72,19 +74,25 @@ test("下部パネルは閉じて始まり、開閉しても下書きとiframe�
   serve(() => Response.json(shared(1)));
   showApp("/w/s1", null);
   const toggle = await screen.findByRole("button", {
-    name: /^コメント 0件/,
+    name: "コメントとリアクションを開く（コメント 0件、リアクション 0件）",
     expanded: false,
   });
   expect(screen.queryByRole("heading", { name: "コメント" })).toBeNull();
   const original = frame();
+  expect(document.activeElement).not.toBe(toggle);
+  expect(toggle.textContent).toBe("");
   toggle.focus();
   fireEvent.click(toggle);
-  expect(document.activeElement).toBe(toggle);
+  const close = screen.getByRole("button", {
+    name: "コメントとリアクションを閉じる",
+  });
+  expect(document.activeElement).toBe(close);
   screen.getByRole("heading", { name: "コメント" });
   fireEvent.change(screen.getByLabelText("コメントの本文"), {
     target: { value: "下書き" },
   });
-  fireEvent.click(toggle);
+  fireEvent.click(close);
+  expect(document.activeElement).toBe(toggle);
   expect(document.getElementById("feedback-panel")?.hidden).toBe(true);
   fireEvent.click(toggle);
   expect(

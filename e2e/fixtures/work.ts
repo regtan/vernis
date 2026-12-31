@@ -81,6 +81,7 @@ export const reaction = (page: Page, label: string, count: number) =>
 
 /** 確定した件数で確かめられるよう、応答を待つ */
 export async function react(page: Page, label: string, count: number) {
+  await openFeedback(page);
   const response = page.waitForResponse(
     (r) => /\/reactions\/\w+$/.test(r.url()) && r.request().method() !== "GET",
   );
