@@ -9,6 +9,8 @@ export function WorkThumbnail({ contentUrl }: { contentUrl: string | null }) {
     >
       {contentUrl && (
         <iframe
+          // Chromiumで遅延読み込み中にsrcだけを変えると旧版が残るため、版ごとに作り直す。
+          key={contentUrl}
           title="作品のサムネイル"
           src={contentUrl}
           sandbox={THUMBNAIL_SANDBOX}
