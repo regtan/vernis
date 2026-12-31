@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
 import { Button } from "./Button";
+import { useCopyUrl } from "./use-copy-url";
 
 /** 共有URLのコピー。できなければ、URLを選択した状態で見せる */
 export function CopyUrl({
@@ -11,21 +11,7 @@ export function CopyUrl({
   title: string;
   showUrl?: boolean;
 }) {
-  const text = useRef<HTMLElement>(null);
-  const [result, setResult] = useState<{ copied: boolean } | null>(null);
-  const failed = result?.copied === false;
-  useEffect(() => {
-    if (result?.copied === false && text.current)
-      window.getSelection()?.selectAllChildren(text.current);
-  }, [result]);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setResult({ copied: true });
-    } catch {
-      setResult({ copied: false });
-    }
-  };
+  const { text, result, failed, copy } = useCopyUrl(url);
   return (
     <div className="space-y-2">
       {(showUrl || failed) && (

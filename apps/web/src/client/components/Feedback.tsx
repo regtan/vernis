@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useReactions } from "../use-reactions";
 import { Comments, useComments } from "./Comments";
 import { Reactions } from "./Reactions";
+import { ShareButton } from "./ShareButton";
 import { ErrorNotice } from "./Status";
 
 export function Feedback({
@@ -46,35 +47,41 @@ export function Feedback({
       : "";
   return (
     <>
-      <button
-        ref={opener}
+      <div
         hidden={open}
-        type="button"
-        aria-label={`コメントとリアクションを開く${counts}`}
-        aria-expanded={open}
-        aria-controls="feedback-panel"
-        onClick={() => changePanel(true)}
-        className="fixed right-[calc(1rem+env(safe-area-inset-right))] bottom-[calc(1rem+env(safe-area-inset-bottom))] z-10 grid size-14 cursor-pointer place-items-center rounded-full border-2 border-white bg-lacquer text-white shadow-lg hover:bg-lacquer-deep focus-visible:ring-4 focus-visible:ring-white focus-visible:outline-offset-4"
+        className="fixed right-[calc(1rem+env(safe-area-inset-right))] bottom-[calc(1rem+env(safe-area-inset-bottom))] z-10"
       >
-        <svg
-          aria-hidden="true"
-          width="26"
-          height="26"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinejoin="round"
+        {!open && <ShareButton key={shareId} shareId={shareId} />}
+        <button
+          ref={opener}
+          hidden={open}
+          type="button"
+          aria-label={`コメントとリアクションを開く${counts}`}
+          aria-expanded={open}
+          aria-controls="feedback-panel"
+          onClick={() => changePanel(true)}
+          className="relative grid size-14 cursor-pointer place-items-center rounded-full border-2 border-white bg-lacquer text-white shadow-lg hover:bg-lacquer-deep focus-visible:ring-4 focus-visible:ring-white focus-visible:outline-offset-4"
         >
-          <path d="M6 3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-7l-6 4v-4a3 3 0 0 1-2-3V6a3 3 0 0 1 3-3Z" />
-        </svg>
-        {items && items.length > 0 && (
-          <span className="absolute -top-1 -right-1 rounded-full border border-lacquer bg-white px-1 text-xs font-bold text-lacquer">
-            {items.length}
-            {list.hasNextPage && "+"}
-          </span>
-        )}
-      </button>
+          <svg
+            aria-hidden="true"
+            width="26"
+            height="26"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          >
+            <path d="M6 3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-7l-6 4v-4a3 3 0 0 1-2-3V6a3 3 0 0 1 3-3Z" />
+          </svg>
+          {items && items.length > 0 && (
+            <span className="absolute -top-1 -right-1 rounded-full border border-lacquer bg-white px-1 text-xs font-bold text-lacquer">
+              {items.length}
+              {list.hasNextPage && "+"}
+            </span>
+          )}
+        </button>
+      </div>
       <section
         id="feedback-panel"
         hidden={!open}

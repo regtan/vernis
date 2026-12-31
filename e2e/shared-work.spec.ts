@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures/account";
+import { analyze, expectNoHorizontalScroll } from "./fixtures/inspect";
 import { openMenu } from "./fixtures/menu";
 import {
   comments,
@@ -151,4 +152,34 @@ test("共有ページでDropの中を押すとメニューが閉じる", async (
     "aria-expanded",
     "false",
   );
+});
+
+test("TC-11-04 閲覧ページから共有URLをコピーする", async ({
+  page,
+  newContext,
+}) => {
+  const work = await publish(page, versionHtml(1));
+  const guest = await openAsGuest(newContext, `${work.url}?source=test#top`);
+  await guest.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  const share = guest.getByRole("button", { name: "URLをコピーして共有する" });
+  const toggle = guest.locator('button[aria-controls="feedback-panel"]');
+  for (const width of [375, 320]) {
+    await guest.setViewportSize({ width, height: 700 });
+    await expect(share).toBeVisible();
+    const a = await share.boundingBox();
+    const b = await toggle.boundingBox();
+    if (!a || !b) throw new Error("ボタンが表示されていません");
+    expect(a).toMatchObject({ x: b.x, y: b.y - 68, width: 56, height: 56 });
+    await expectNoHorizontalScroll(guest);
+    await share.click();
+    await expect(guest.getByText("URLをコピーしました")).toBeVisible();
+    expect(await guest.evaluate(() => navigator.clipboard.readText())).toBe(
+      work.url,
+    );
+    await expectNoHorizontalScroll(guest);
+    expect((await analyze(guest)).violations).toEqual([]);
+  }
+  await openFeedback(guest);
+  await expect(share).toBeHidden();
+  await expect(guest.getByText("URLをコピーしました")).toBeHidden();
 });
