@@ -1,5 +1,10 @@
 import { env } from "cloudflare:workers";
-import type { OwnedVersion, OwnedWorkDetail } from "@vernis/shared";
+import type {
+  OwnedVersion,
+  OwnedWork,
+  OwnedWorkDetail,
+  Page,
+} from "@vernis/shared";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { createUser, login, send } from "../auth/test-auth";
 import { migrateDb, resetDb } from "../db/test-db";
@@ -177,4 +182,22 @@ test("非公開の作品で版を操作しても、公開に戻らない", async
   expect((await remove(id, 2)).status).toBe(204);
   expect((await detail(id)).hidden).toBe(true);
   expect(await active(id)).toEqual([1]);
+});
+
+test("一覧の配信URLは版の追加と最新版の削除に追従する", async () => {
+  const work = await createWork(cookie);
+  const latest = async () =>
+    (await (await send(WORKS, undefined, { cookie })).json<Page<OwnedWork>>())
+      .items[0];
+  expect((await latest()).contentUrl).toBe(work.contentUrl);
+  expect((await add(work.id)).status).toBe(201);
+  const [key] = await contentKeys("version_no = 2");
+  const contentUrl = `${env.CONTENT_ORIGIN}/v/${key}`;
+  expect(await latest()).toMatchObject({ latestVersionNo: 2, contentUrl });
+  expect((await detail(work.id)).contentUrl).toBe(contentUrl);
+  expect((await remove(work.id, 2)).status).toBe(204);
+  expect(await latest()).toMatchObject({
+    latestVersionNo: 1,
+    contentUrl: work.contentUrl,
+  });
 });

@@ -91,7 +91,7 @@ test("投稿すると作品と最初の版ができ、共有URLを返す", async
   expect(await storedKeys()).toEqual([key]);
   expect(key).not.toBe(row?.share_id);
   expect(await (await env.WORKS_BUCKET.get(key))?.text()).toBe(html);
-  expect(JSON.stringify(work)).not.toContain(key);
+  expect(work.contentUrl).toBe(`${env.CONTENT_ORIGIN}/v/${key}`);
 });
 
 test("入力したタイトルを優先し、長さの違反は切り詰めずに断る", async () => {

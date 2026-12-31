@@ -90,6 +90,7 @@ export const ownedWorkSchema = z.object({
   shareUrl: z.url(),
   title: titleSchema,
   latestVersionNo: versionNo,
+  contentUrl: z.url().nullable(),
   commentCount: count,
   reactionCount: count,
   hidden: z.boolean(),

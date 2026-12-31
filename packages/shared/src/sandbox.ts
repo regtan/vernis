@@ -4,3 +4,6 @@
  */
 export const WORK_SANDBOX =
   "allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox";
+
+/** 一覧では描画用のスクリプトだけを許可し、ダイアログ・フォーム送信・ポップアップを防ぐ。 */
+export const THUMBNAIL_SANDBOX = "allow-scripts";

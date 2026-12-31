@@ -121,6 +121,7 @@ export interface OwnedWork {
   shareUrl: string;
   title: string;
   latestVersionNo: number;
+  contentUrl: string | null;
   commentCount: number;
   reactionCount: number;
   hidden: boolean;

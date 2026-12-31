@@ -7,9 +7,13 @@ import type {
 import { and, asc, eq, sql } from "drizzle-orm";
 import type { Db } from "../db/client";
 import { work, workVersion } from "../db/schema";
+import type { Env } from "../env";
 import { type PageQuery, pagination } from "../pagination";
 
 const iso = (time: number) => new Date(time).toISOString();
+
+type Origins = Pick<Env, "APP_ORIGIN" | "CONTENT_ORIGIN">;
+const latest = sql`FROM work_version v WHERE v.work_id = work.id AND v.deleted_at IS NULL ORDER BY v.version_no DESC LIMIT 1`;
 
 const ownedWorkColumns = {
   id: work.id,
@@ -18,7 +22,8 @@ const ownedWorkColumns = {
   hiddenAt: work.hiddenAt,
   createdAt: work.createdAt,
   updatedAt: work.updatedAt,
-  latestVersionNo: sql<number>`(SELECT max(v.version_no) FROM work_version v WHERE v.work_id = work.id AND v.deleted_at IS NULL)`,
+  latestVersionNo: sql<number>`(SELECT v.version_no ${latest})`,
+  contentKey: sql<string>`(SELECT v.content_key ${latest})`,
   commentCount: sql<number>`(SELECT count(*) FROM comment c WHERE c.work_id = work.id)`,
   reactionCount: sql<number>`(SELECT count(*) FROM reaction r WHERE r.work_id = work.id)`,
 };
@@ -30,15 +35,20 @@ interface OwnedWorkRow {
   createdAt: number;
   updatedAt: number;
   latestVersionNo: number;
+  contentKey: string;
   commentCount: number;
   reactionCount: number;
 }
 
-function toOwnedWork(row: OwnedWorkRow, appOrigin: string): OwnedWork {
+function toOwnedWork(row: OwnedWorkRow, origins: Origins): OwnedWork {
   return {
     id: row.id,
-    shareUrl: `${appOrigin}/w/${row.shareId}`,
+    shareUrl: `${origins.APP_ORIGIN}/w/${row.shareId}`,
     title: row.title,
+    contentUrl:
+      row.hiddenAt === null
+        ? `${origins.CONTENT_ORIGIN}/v/${row.contentKey}`
+        : null,
     latestVersionNo: row.latestVersionNo,
     commentCount: row.commentCount,
     reactionCount: row.reactionCount,
@@ -69,7 +79,7 @@ export async function getOwnedWork(
   db: Db,
   id: string,
   ownerId: string,
-  appOrigin: string,
+  origins: Origins,
 ): Promise<OwnedWorkDetail | null> {
   const [[row], versions] = await db.batch([
     db.select(ownedWorkColumns).from(work).where(ownedBy(id, ownerId)),
@@ -86,7 +96,7 @@ export async function getOwnedWork(
   ]);
   if (!row) return null;
   return {
-    ...toOwnedWork(row, appOrigin),
+    ...toOwnedWork(row, origins),
     versions: versions.map(toOwnedVersion),
   };
 }
@@ -94,7 +104,7 @@ export async function getOwnedWork(
 export async function listOwnedWorks(
   db: Db,
   ownerId: string,
-  appOrigin: string,
+  origins: Origins,
   query: PageQuery,
 ): Promise<Page<OwnedWork>> {
   const { where, orderBy, take, page } = pagination(query, work, "desc");
@@ -105,14 +115,14 @@ export async function listOwnedWorks(
     .orderBy(...orderBy)
     .limit(take);
   const { items, nextCursor } = page(rows);
-  return { items: items.map((row) => toOwnedWork(row, appOrigin)), nextCursor };
+  return { items: items.map((row) => toOwnedWork(row, origins)), nextCursor };
 }
 
 export async function renameWork(
   db: Db,
   id: string,
   ownerId: string,
-  appOrigin: string,
+  origins: Origins,
   title: string,
 ): Promise<OwnedWork | null> {
   const [, [row]] = await db.batch([
@@ -122,5 +132,5 @@ export async function renameWork(
       .where(ownedBy(id, ownerId)),
     db.select(ownedWorkColumns).from(work).where(ownedBy(id, ownerId)),
   ]);
-  return row ? toOwnedWork(row, appOrigin) : null;
+  return row ? toOwnedWork(row, origins) : null;
 }

@@ -86,6 +86,10 @@ flowchart LR
 
 ### iframe 🔵
 
+Dropsのサムネイルは配信URLを1280×800のiframeで遅延読み込みし、CSSで枠幅に縮小する。操作と読み上げの対象から外し、`sandbox="allow-scripts"` のみ許可する。枠のクリックはタイトルと同じ編集リンクで受ける。
+
+共有画面では次の設定を使う。
+
 ```html
 <iframe
   sandbox="allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox"

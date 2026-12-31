@@ -33,6 +33,10 @@ test("TC-07-01 本人の作品だけを新しい順に返す", async () => {
   const other = await createWork(bob, "他人");
   const { items, nextCursor } = await get<Page<OwnedWork>>(alice);
   expect(items.map(({ id }) => id)).toEqual([second.id, first.id]);
+  expect(items.map((w) => w.contentUrl)).toEqual([
+    second.contentUrl,
+    first.contentUrl,
+  ]);
   expect(nextCursor).toBeNull();
   expect((await get<Page<OwnedWork>>(bob)).items.map(({ id }) => id)).toEqual([
     other.id,
@@ -125,7 +129,12 @@ test("非公開の作品も所有者は管理できるが、公開には戻せ�
     { cookie: alice, method: "PATCH" },
   );
   expect(response.status).toBe(200);
-  const expected = { id: work.id, title: "新しい題名", hidden: true };
+  const expected = {
+    id: work.id,
+    title: "新しい題名",
+    hidden: true,
+    contentUrl: null,
+  };
   expect(await response.json()).toMatchObject(expected);
   expect((await get<Page<OwnedWork>>(alice)).items).toMatchObject([expected]);
   expect(await get(alice, `/${work.id}`)).toMatchObject(expected);

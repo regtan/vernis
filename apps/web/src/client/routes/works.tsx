@@ -6,6 +6,7 @@ import { CopyUrl } from "../components/CopyUrl";
 import { LoadMore } from "../components/LoadMore";
 import { linkClass } from "../components/Page";
 import { Loading } from "../components/Status";
+import { WorkThumbnail } from "../components/WorkThumbnail";
 import { formatDateTime } from "../format";
 import { usePageTitle } from "../title";
 import { worksQuery } from "../works";
@@ -47,24 +48,33 @@ export function Works() {
 
 function WorkRow({ work }: { work: OwnedWork }) {
   return (
-    <li className="space-y-3 py-4">
-      <div className="space-y-1">
-        <h2 className="text-lg wrap-anywhere">
-          <Link to="/works/$id" params={{ id: work.id }} className={linkClass}>
-            {work.title}
-          </Link>
-          {work.hidden && (
-            <span className="ml-3 inline-block rounded-sm border border-danger px-2 text-sm font-semibold text-danger">
-              非公開
-            </span>
-          )}
-        </h2>
-        <p className="text-sm text-muted">
-          コメント {work.commentCount}件、リアクション {work.reactionCount}
-          件、投稿 {formatDateTime(work.createdAt)}
-        </p>
+    <li className="py-4">
+      <div className="relative grid items-start gap-4 sm:grid-cols-[14rem_minmax(0,1fr)]">
+        <WorkThumbnail contentUrl={work.contentUrl} />
+        <div className="min-w-0 space-y-3 wrap-anywhere">
+          <div className="space-y-1">
+            <h2 className="text-lg wrap-anywhere">
+              <Link
+                to="/works/$id"
+                params={{ id: work.id }}
+                className={`${linkClass} after:absolute after:top-0 after:left-0 after:aspect-[16/10] after:w-full sm:after:w-56`}
+              >
+                {work.title}
+              </Link>
+              {work.hidden && (
+                <span className="ml-3 inline-block rounded-sm border border-danger px-2 text-sm font-semibold text-danger">
+                  非公開
+                </span>
+              )}
+            </h2>
+            <p className="text-sm text-muted">
+              コメント {work.commentCount}件、リアクション {work.reactionCount}
+              件、投稿 {formatDateTime(work.createdAt)}
+            </p>
+          </div>
+          <CopyUrl url={work.shareUrl} title={work.title} />
+        </div>
       </div>
-      <CopyUrl url={work.shareUrl} title={work.title} />
     </li>
   );
 }

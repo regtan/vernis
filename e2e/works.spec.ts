@@ -9,11 +9,14 @@ import {
   test,
 } from "./fixtures/account";
 import { expectNoHorizontalScroll } from "./fixtures/inspect";
+import { publish, versionHtml } from "./fixtures/work";
 
 const htmlFile = (body: string) => ({
   name: "sample.html",
   mimeType: "text/html",
-  buffer: Buffer.from(`<!doctype html><title>朝の空</title><p>${body}</p>`),
+  buffer: Buffer.from(
+    `<!doctype html><html lang="ja"><title>朝の空</title><p>${body}</p>`,
+  ),
 });
 const versionRow = (page: Page, no: number) =>
   page.getByRole("listitem").filter({ hasText: new RegExp(`^v${no}`) });
@@ -111,4 +114,57 @@ test("TC-03-03 TC-07-02 未確認の投稿者が、投稿から削除まで完�
   await check();
   await page.reload();
   await expect(page.getByText("Dropはまだありません。")).toBeVisible();
+});
+
+test("TC-07-01 Dropsのサムネイルは最新版を表示し、ダイアログを開かない", async ({
+  page,
+}) => {
+  const dialogs: string[] = [];
+  page.on("dialog", async (dialog) => {
+    dialogs.push(dialog.message());
+    await dialog.dismiss();
+  });
+  await publish(
+    page,
+    versionHtml(1),
+    versionHtml(
+      2,
+      '<script>alert("一覧");document.querySelector("p").append("実行済み")</script>',
+    ),
+  );
+  await page.goto("/works");
+  const frame = page.locator('iframe[title="作品のサムネイル"]');
+  await expect(frame.contentFrame().locator("body")).toContainText(
+    "版の目印2。",
+  );
+  await expect(frame.contentFrame().locator("body")).toHaveText(
+    "版の目印2。実行済み",
+    { useInnerText: true },
+  );
+  expect(dialogs).toEqual([]);
+  const bounds = () =>
+    frame.evaluate((el) => {
+      const { width, height, x, y } = el.getBoundingClientRect();
+      return { width, height, x, y };
+    });
+  await expect.poll(async () => (await bounds()).width).toBeCloseTo(224, 0);
+  await page.setViewportSize({ width: 320, height: 740 });
+  await expectNoHorizontalScroll(page);
+  const box = await bounds();
+  expect(box.width / box.height).toBeCloseTo(1.6);
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(heading(page, "Edit Drop")).toBeVisible();
+  await page.getByLabel("HTMLファイル").setInputFiles(htmlFile("v3"));
+  await page.getByRole("button", { name: "版を追加する" }).click();
+  await expect(page.getByText("v3を追加しました。")).toBeVisible();
+  await page.getByRole("link", { name: "Dropsへ戻る" }).click();
+  await expect(frame.contentFrame().getByText("v3")).toBeVisible();
+  expect(dialogs).toEqual([]);
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+        .analyze()
+    ).violations,
+  ).toEqual([]);
 });
