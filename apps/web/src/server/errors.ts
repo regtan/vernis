@@ -20,7 +20,7 @@ const conflictMessages: Record<ConflictCode, string> = {
   VERSION_LIMIT:
     "版が上限の20個に達しています。不要な版を削除してから追加してください",
   LAST_VERSION:
-    "最後の版は削除できません。公開をやめるには、作品を削除してください",
+    "最後の版は削除できません。公開をやめるには、Dropを削除してください",
   VERSION_DELETED: "この版は削除されました",
 };
 export class Conflict extends Error {

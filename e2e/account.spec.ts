@@ -20,7 +20,7 @@ test("運営者の発行から、仲間の登録、再設定後のログイン�
 
   const alice = newAccount();
   await signup(page, alice, code);
-  await expect(heading(page, "作品一覧")).toBeVisible();
+  await expect(heading(page, "Drops")).toBeVisible();
   const mails = mailbox(page.request);
   await page.goto(await mails.link(alice.email, "verify"));
   await expect(page.getByRole("status")).toHaveText(
@@ -37,7 +37,7 @@ test("運営者の発行から、仲間の登録、再設定後のログイン�
   const friend = await friendContext.newPage();
   const bob = newAccount();
   await signup(friend, bob, invitation ?? "");
-  await expect(heading(friend, "作品一覧")).toBeVisible();
+  await expect(heading(friend, "Drops")).toBeVisible();
   await friend.goto("/settings");
   await expect(friend.getByText(bob.email, { exact: true })).toBeVisible();
   await page.reload();
@@ -58,8 +58,8 @@ test("運営者の発行から、仲間の登録、再設定後のログイン�
   await page.getByRole("button", { name: "変更する" }).click();
   await page.getByRole("link", { name: "ログインする" }).click();
   await login(page, { ...alice, password });
-  await expect(heading(page, "作品一覧")).toBeVisible();
+  await expect(heading(page, "Drops")).toBeVisible();
 
   await friend.goto("/works");
-  await expect(heading(friend, "作品一覧")).toBeVisible();
+  await expect(heading(friend, "Drops")).toBeVisible();
 });

@@ -15,7 +15,7 @@ export function WorkFrame({ url, title }: { url: string; title: string }) {
         onLoad={() => setLoaded(true)}
       />
       <p role="status" className="min-h-6 text-sm text-muted">
-        {!loaded && "作品を読み込んでいます"}
+        {!loaded && "Dropを読み込んでいます"}
       </p>
     </div>
   );

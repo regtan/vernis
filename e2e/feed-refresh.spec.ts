@@ -88,7 +88,7 @@ test("TC-19-E04 閲覧中に作品や版が消えたら、投稿したときに�
   await work.remove();
   await submit.click();
   await expect(
-    guest.getByRole("heading", { name: "作品を表示できません" }),
+    guest.getByRole("heading", { name: "Dropを表示できません" }),
   ).toBeVisible();
   await expect(guest.locator("iframe")).toHaveCount(0);
 });

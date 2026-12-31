@@ -71,12 +71,12 @@ test("TC-04-01 TC-04-E01 現在のパスワードが正しいときだけ変更�
 }) => {
   const account = newAccount();
   await signup(page, account);
-  await expect(heading(page, "作品一覧")).toBeVisible();
+  await expect(heading(page, "Drops")).toBeVisible();
   await page.goto("/settings");
   const other = await (await newContext()).newPage();
   await other.goto("/login");
   await login(other, account);
-  await expect(heading(other, "作品一覧")).toBeVisible();
+  await expect(heading(other, "Drops")).toBeVisible();
   const change = async (current: string) => {
     await page.getByLabel("現在のパスワード（パスワード変更用）").fill(current);
     await page.getByLabel("新しいパスワード").fill("another-password");
@@ -102,14 +102,14 @@ test("TC-04-01 TC-04-E01 現在のパスワードが正しいときだけ変更�
   await login(page, account);
   await expect(page.getByRole("alert")).toBeVisible();
   await login(page, { ...account, password: "another-password" });
-  await expect(heading(page, "作品一覧")).toBeVisible();
+  await expect(heading(page, "Drops")).toBeVisible();
 });
 
 test("設定画面は375pxに収まり、アクセシビリティの違反がない", async ({
   page,
 }) => {
   await signup(page, newAccount());
-  await expect(heading(page, "作品一覧")).toBeVisible();
+  await expect(heading(page, "Drops")).toBeVisible();
   await page.setViewportSize({ width: 375, height: 700 });
   for (const path of ["/works", "/settings", "/forgot-password"]) {
     await page.goto(path);

@@ -112,7 +112,7 @@ test("TC-10-E01 最後の版は削除できず、作品の削除を案内する"
   expect(await response.json()).toMatchObject({
     error: {
       code: "LAST_VERSION",
-      message: expect.stringContaining("作品を削除"),
+      message: expect.stringContaining("Dropを削除"),
     },
   });
   for (const versionNo of [2, 0, "x", "1.5"])

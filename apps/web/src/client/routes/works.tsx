@@ -11,7 +11,7 @@ import { usePageTitle } from "../title";
 import { worksQuery } from "../works";
 
 export function Works() {
-  usePageTitle("作品一覧");
+  usePageTitle("Drops");
   const list = useInfiniteQuery(worksQuery);
   // 巡回の途中で一覧が変わると、同じ作品が2度届くことがある
   const items = list.data && [
@@ -22,14 +22,16 @@ export function Works() {
   return (
     <div className="mx-auto max-w-3xl space-y-6 py-4 sm:py-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold">作品一覧</h1>
-        <Link to="/works/new" className={buttonClass()}>
-          作品を投稿する
+        <h1 lang="en" className="text-2xl font-bold">
+          Drops
+        </h1>
+        <Link lang="en" to="/works/new" className={buttonClass()}>
+          New Drop
         </Link>
       </div>
       {list.isPending && <Loading />}
       {items?.length === 0 && (
-        <p className="text-muted">作品はまだありません。</p>
+        <p className="text-muted">Dropはまだありません。</p>
       )}
       {items && items.length > 0 && (
         <ul className="divide-y divide-line border-y border-line">

@@ -24,8 +24,8 @@ export function Navigation() {
         aria-label="メニュー"
         className="ml-auto flex flex-wrap items-center gap-x-5"
       >
-        <Link to="/works" className={item}>
-          作品一覧
+        <Link lang="en" to="/works" className={item}>
+          Drops
         </Link>
         <Link to="/invitations" className={item}>
           招待

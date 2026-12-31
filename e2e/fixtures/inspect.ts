@@ -49,9 +49,17 @@ export async function inspect(page: Page, name: string, inputs: string[] = []) {
     axe.violations.map(({ id, nodes }) => [id, nodes.map((n) => n.html)]),
     `${name}: 自動検査`,
   ).toEqual([]);
-  expect(await foreignTexts(page, ["Vernis", "ID", ...inputs]), name).toEqual(
-    [],
-  );
+  expect(
+    await foreignTexts(page, [
+      "Vernis",
+      "ID",
+      "Drops",
+      "New Drop",
+      "Edit Drop",
+      ...inputs,
+    ]),
+    name,
+  ).toEqual([]);
   expect(await page.title(), `${name}: 題名`).toMatch(/Vernis$/);
   const size = page.viewportSize() ?? { width: 375, height: 700 };
   // 320pxは、幅1280pxの画面を400%に拡大した状態に当たる

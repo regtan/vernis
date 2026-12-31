@@ -112,7 +112,7 @@ test("ログアウトに失敗したら、終了扱いにしない", async () =>
 
 test("ログイン済みでログイン画面を開くと、戻り先へ移る", async () => {
   const { router } = showApp("/login?next=https://evil.example.com", alice);
-  await screen.findByRole("heading", { name: "作品一覧" });
+  await screen.findByRole("heading", { name: "Drops" });
   expect(router.state.location.pathname).toBe("/works");
 });
 

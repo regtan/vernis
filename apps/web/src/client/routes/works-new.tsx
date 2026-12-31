@@ -20,7 +20,7 @@ const schema = z.object({ file: fileField, title: titleSchema });
 export function NewWork() {
   const [created, setCreated] = useState<OwnedWorkDetail | null>(null);
   return (
-    <NarrowPage title="作品を投稿する">
+    <NarrowPage title="New Drop" titleLang="en">
       {created ? (
         <Created work={created} onAgain={() => setCreated(null)} />
       ) : (
@@ -42,7 +42,7 @@ function UploadForm({
   return (
     <Form
       schema={schema}
-      submitLabel="投稿する"
+      submitLabel="Dropする"
       pendingLabel="送信中"
       toFieldErrors={uploadErrors}
       submit={async (input) => {
@@ -100,17 +100,22 @@ function Created({
       <h2 ref={heading} tabIndex={-1} className="text-xl font-bold break-words">
         「{work.title}」を投稿しました
       </h2>
-      <p>このURLを共有すると、相手はログインせずに作品を見られます。</p>
+      <p>このURLを共有すると、相手はログインせずにDropを見られます。</p>
       <CopyUrl url={work.shareUrl} title={work.title} showUrl />
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <Link to="/works/$id" params={{ id: work.id }} className={linkClass}>
-          この作品を管理する
+        <Link
+          lang="en"
+          to="/works/$id"
+          params={{ id: work.id }}
+          className={linkClass}
+        >
+          Edit Drop
         </Link>
         <Link to="/works" className={linkClass}>
-          作品一覧へ
+          Dropsへ
         </Link>
-        <Button variant="secondary" onClick={onAgain}>
-          別の作品を投稿する
+        <Button lang="en" variant="secondary" onClick={onAgain}>
+          New Drop
         </Button>
       </div>
     </div>

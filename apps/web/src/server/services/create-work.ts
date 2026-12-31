@@ -27,6 +27,6 @@ export async function createWork(
     return true;
   });
   const created = await getOwnedWork(createDb(DB), id, ownerId, APP_ORIGIN);
-  if (!created) throw new Error("登録した作品を取得できませんでした");
+  if (!created) throw new Error("登録したDropを取得できませんでした");
   return created;
 }

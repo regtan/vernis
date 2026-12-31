@@ -5,7 +5,7 @@ test("TC-15-02 TC-15-03 作品のHTMLは、作品ドメインだけから配信�
   page,
 }) => {
   await signup(page, newAccount());
-  await expect(heading(page, "作品一覧")).toBeVisible();
+  await expect(heading(page, "Drops")).toBeVisible();
   const created = await page.request.post("/api/v1/works", {
     headers: { Origin: local.vars.APP_ORIGIN },
     multipart: {

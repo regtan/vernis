@@ -141,7 +141,7 @@ test("作品が消えたら外し、版だけが消えたら最新へ案内す�
   );
   server.work = null;
   await cycle();
-  await screen.findByRole("heading", { name: "作品を表示できません" });
+  await screen.findByRole("heading", { name: "Dropを表示できません" });
   expect(screen.queryByRole("heading", { name: "コメント" })).toBeNull();
 });
 

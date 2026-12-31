@@ -23,7 +23,7 @@ test("TC-17-E01 名前、本文、タイトルのタグは、文字のまま表�
   newContext,
 }) => {
   await signup(page, { ...newAccount(), displayName: ownerName });
-  await expect(heading(page, "作品一覧")).toBeVisible();
+  await expect(heading(page, "Drops")).toBeVisible();
   await page.goto("/works/new");
   await page.getByLabel("HTMLファイル").setInputFiles({
     name: "a.html",
@@ -31,7 +31,7 @@ test("TC-17-E01 名前、本文、タイトルのタグは、文字のまま表�
     buffer: Buffer.from("<p>作品"),
   });
   await page.getByLabel("タイトル").fill(title);
-  await page.getByRole("button", { name: "投稿する" }).click();
+  await page.getByRole("button", { name: "Dropする" }).click();
   await expect(page.getByText(`「${title}」を投稿しました`)).toBeVisible();
   const list = await (await page.request.get("/api/v1/works")).json();
   const { shareUrl } = list.items[0];

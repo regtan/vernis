@@ -26,7 +26,7 @@ test("TC-03-03 TC-07-02 未確認の投稿者が、投稿から削除まで完�
 }) => {
   const account = newAccount();
   await signup(signupPage, account);
-  await expect(heading(signupPage, "作品一覧")).toBeVisible();
+  await expect(heading(signupPage, "Drops")).toBeVisible();
   await signupPage.getByRole("button", { name: "ログアウト" }).click();
   await expect(heading(signupPage, "ログイン")).toBeVisible();
 
@@ -34,27 +34,27 @@ test("TC-03-03 TC-07-02 未確認の投稿者が、投稿から削除まで完�
   const page = await context.newPage();
   await page.goto("/works");
   await login(page, account);
-  await expect(page.getByText("作品はまだありません。")).toBeVisible();
+  await expect(page.getByText("Dropはまだありません。")).toBeVisible();
   const notice = page.getByText("メールアドレスの確認が済んでいません");
   await expect(notice).toBeVisible();
 
-  await page.getByRole("link", { name: "作品を投稿する" }).click();
+  await page.getByRole("link", { name: "New Drop" }).click();
   await page.getByLabel("HTMLファイル").setInputFiles(htmlFile("v1"));
   await expect(page.getByLabel("タイトル")).toHaveValue("朝の空");
-  await page.getByRole("button", { name: "投稿する" }).click();
+  await page.getByRole("button", { name: "Dropする" }).click();
   const url =
     (await page
       .getByText(/^http:\/\/localhost:\d+\/w\/[\w-]{27}$/)
       .textContent()) ?? "";
   expect(url).not.toBe("");
-  await page.getByRole("link", { name: "作品一覧へ" }).click();
+  await page.getByRole("link", { name: "Dropsへ" }).click();
   await page.reload();
   await expect(notice).toBeVisible();
   await expect(page.getByRole("listitem")).toHaveCount(1);
 
   await page.getByRole("link", { name: "朝の空" }).click();
   await expect(page.getByText(url)).toBeVisible();
-  await page.getByLabel("作品のタイトル").fill("夜の空");
+  await page.getByLabel("Dropのタイトル").fill("夜の空");
   await page.getByRole("button", { name: "保存する" }).click();
   await expect(page.getByText("タイトルを保存しました。")).toBeVisible();
   await page.goto("/works");
@@ -96,7 +96,7 @@ test("TC-03-03 TC-07-02 未確認の投稿者が、投稿から削除まで完�
   await expect(page.getByText("最後の版は削除できません")).toBeVisible();
   await expect(page.getByText(url)).toBeVisible();
 
-  const remove = page.getByRole("button", { name: "作品を削除する" });
+  const remove = page.getByRole("button", { name: "Dropを削除する" });
   await remove.click();
   await page.keyboard.press("Escape");
   await expect(remove).toBeFocused();
@@ -107,8 +107,8 @@ test("TC-03-03 TC-07-02 未確認の投稿者が、投稿から削除まで完�
     .getByRole("button", { name: "削除する" })
     .click();
   expect((await workDeleted).status()).toBe(204);
-  await expect(page.getByText("作品はまだありません。")).toBeVisible();
+  await expect(page.getByText("Dropはまだありません。")).toBeVisible();
   await check();
   await page.reload();
-  await expect(page.getByText("作品はまだありません。")).toBeVisible();
+  await expect(page.getByText("Dropはまだありません。")).toBeVisible();
 });

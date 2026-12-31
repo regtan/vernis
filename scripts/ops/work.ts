@@ -27,7 +27,7 @@ export async function setHidden(
   const [work] = target.execute(
     `SELECT id, title, hidden_at FROM work WHERE share_id = ${quote(shareId)}`,
   );
-  if (!work) throw new Error("作品が見つかりません");
+  if (!work) throw new Error("Dropが見つかりません");
   const id = String(work.id);
   const title = String(work.title);
   const hiddenAt = work.hidden_at === null ? null : Number(work.hidden_at);
@@ -55,7 +55,7 @@ export async function setHidden(
   );
   if (updated[0]?.id !== id)
     throw new Error(
-      "確認している間に作品が変更されたため、何も変更していません。もう一度実行してください",
+      "確認している間にDropが変更されたため、何も変更していません。もう一度実行してください",
     );
   io.print(`${label}を${hidden ? "非公開にしました" : "公開に戻しました"}。`);
   return true;

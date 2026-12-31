@@ -25,7 +25,7 @@ import { getSharedWork } from "../services/shared-works";
 import { validate } from "../validate";
 
 /** 削除、非公開、不明を区別せずに返す */
-const notFound = (c: Context, message = "作品が見つかりません") =>
+const notFound = (c: Context, message = "Dropが見つかりません") =>
   failure(c, 404, "NOT_FOUND", message);
 
 const reactionParams = z.object({

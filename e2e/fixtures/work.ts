@@ -23,7 +23,7 @@ const headers = { Origin: origin };
 /** 登録した投稿者として、画面を通さずに作品を操作する */
 export async function publish(page: Page, ...versions: string[]) {
   await signup(page, newAccount());
-  await expect(heading(page, "作品一覧")).toBeVisible();
+  await expect(heading(page, "Drops")).toBeVisible();
   const call = async (
     method: "post" | "delete",
     path: string,

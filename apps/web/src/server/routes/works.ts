@@ -16,7 +16,7 @@ import { validate } from "../validate";
 
 /** 他人の作品でも、存在を知らせないため同じ応答にする */
 const notFound = (c: Context) =>
-  failure(c, 404, "NOT_FOUND", "作品が見つかりません");
+  failure(c, 404, "NOT_FOUND", "Dropが見つかりません");
 
 export const workRoutes = new Hono<AuthEnv>()
   .use(requireAuth)

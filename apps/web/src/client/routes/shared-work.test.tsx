@@ -81,9 +81,9 @@ test("前に選んだ版の読み込みが後から終わっても、表示は�
   fireEvent.load(slow);
   expect(frame().getAttribute("src")).toBe("http://localhost:8787/v/2");
   expect(picker().value).toBe("2");
-  screen.getByText("作品を読み込んでいます");
+  screen.getByText("Dropを読み込んでいます");
   fireEvent.load(frame());
-  expect(screen.queryByText("作品を読み込んでいます")).toBeNull();
+  expect(screen.queryByText("Dropを読み込んでいます")).toBeNull();
 });
 
 test("切り替えたときに版がなくなっていたら、最新へ案内する", async () => {
@@ -107,7 +107,7 @@ test("見ている間に閲覧できなくなったら、作品を外す", async
   showApp("/w/s1", null);
   await screen.findByTitle("星空");
   pick(1);
-  await screen.findByRole("heading", { name: "作品を表示できません" });
+  await screen.findByRole("heading", { name: "Dropを表示できません" });
   expect(document.querySelector("iframe")).toBeNull();
 });
 

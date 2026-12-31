@@ -8,7 +8,7 @@ test("TC-05-01 TC-05-03 発行、コピー、取り消しができる", async ({
 }) => {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await signup(page, newAccount());
-  await expect(heading(page, "作品一覧")).toBeVisible();
+  await expect(heading(page, "Drops")).toBeVisible();
   await page.getByRole("link", { name: "招待", exact: true }).click();
   await expect(page.getByText("発行したコードはありません。")).toBeVisible();
 
@@ -61,7 +61,7 @@ test("TC-05-01 TC-05-03 発行、コピー、取り消しができる", async ({
 
 test("上限に達したら案内し、1件取り消すと再び発行できる", async ({ page }) => {
   await signup(page, newAccount());
-  await expect(heading(page, "作品一覧")).toBeVisible();
+  await expect(heading(page, "Drops")).toBeVisible();
   await page.goto("/invitations");
   const issue = page.getByRole("button", { name: "招待コードを発行する" });
   for (let i = 1; i <= 5; i++) {

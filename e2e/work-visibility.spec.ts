@@ -38,7 +38,7 @@ test("TC-11-E02 非公開の作品はどの経路でも見られず、解除す�
   expect(await statuses()).toEqual([404, 404, 404, 404, 404]);
   await guest.reload();
   await expect(
-    guest.getByRole("heading", { name: "作品を表示できません" }),
+    guest.getByRole("heading", { name: "Dropを表示できません" }),
   ).toBeVisible();
   await expect(guest.getByText("感想")).toHaveCount(0);
   await owner.goto("/works");

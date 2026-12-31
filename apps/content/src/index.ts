@@ -55,14 +55,14 @@ export default {
         ? respond(env, 200, html, {
             "Content-Type": "text/html; charset=utf-8",
           })
-        : respond(env, 404, "この作品は表示できません。");
+        : respond(env, 404, "このDropは表示できません。");
     } catch {
       // 例外の内容には保存先のキーが含まれ得るため、記録しない
       console.error({ delivery: "failed" });
       return respond(
         env,
         503,
-        "作品を読み込めませんでした。時間をおいて再度お試しください。",
+        "Dropを読み込めませんでした。時間をおいて再度お試しください。",
       );
     }
   },

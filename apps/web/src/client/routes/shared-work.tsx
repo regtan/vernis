@@ -22,8 +22,8 @@ export function SharedWork() {
   if (error instanceof ApiFailure && error.status === 404)
     return (
       <NotFound
-        title="作品を表示できません"
-        description="作品が削除されたか、非公開になったか、URLが間違っている可能性があります。"
+        title="Dropを表示できません"
+        description="Dropが削除されたか、非公開になったか、URLが間違っている可能性があります。"
       />
     );
   if (isPending || (isFetching && !isFetchedAfterMount)) return <Loading />;

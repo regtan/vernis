@@ -46,7 +46,7 @@ export function createWork(
   body.set("file", file);
   return orUncertain(
     request(WORKS, ownedWorkDetailSchema, { method: "POST", body }),
-    "投稿できたか確認できませんでした。作品一覧に作品がなければ、もう一度投稿してください。",
+    "投稿できたか確認できませんでした。Dropsに表示されていなければ、もう一度投稿してください。",
   );
 }
 

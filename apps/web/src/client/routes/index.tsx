@@ -5,11 +5,11 @@ import { usePageTitle } from "../title";
 const steps = [
   {
     title: "HTMLを投稿する",
-    body: "AIツールなどで作ったHTMLファイルを1つ選ぶと、共有URLができます。",
+    body: "AIツールなどで作ったHTMLファイルを1つ選ぶと、共有URLができます。Vernisでは、公開したHTMLを「Drop」と呼びます。",
   },
   {
     title: "URLを送る",
-    body: "作品を見られるのは、URLを知っている人だけです。公開一覧や検索には載りません。",
+    body: "Dropを見られるのは、URLを知っている人だけです。公開一覧や検索には載りません。",
   },
   {
     title: "反応をもらう",
@@ -30,7 +30,7 @@ export function Home() {
           見てもらう
         </h1>
         <p className="text-lg leading-relaxed text-muted">
-          見る人の会員登録は要りません。コメントとリアクションが、作品と一緒に残ります。
+          見る人の会員登録は要りません。コメントとリアクションが、Dropと一緒に残ります。
         </p>
       </section>
       <section aria-labelledby="steps" className="space-y-6">
@@ -54,7 +54,7 @@ export function Home() {
           投稿は招待制です
         </h2>
         <p className="leading-relaxed">
-          作品を投稿するには、投稿者から受け取った招待コードでアカウントを登録します。閲覧、コメント、リアクションに登録は要りません。
+          Dropを投稿するには、投稿者から受け取った招待コードでアカウントを登録します。閲覧、コメント、リアクションに登録は要りません。
         </p>
         <ul className="flex flex-wrap gap-x-6">
           <li>

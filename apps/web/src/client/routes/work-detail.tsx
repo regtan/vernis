@@ -51,14 +51,14 @@ const mutationKey = (id: string) => ["work", id];
 
 export function WorkDetail() {
   const { id } = useParams({ from: "/protected/works/$id" });
-  usePageTitle("作品の管理");
+  usePageTitle("Edit Drop");
   const detail = useQuery(workQuery(id));
   const busy = useIsMutating({ mutationKey: mutationKey(id) }) > 0;
   // 表示中に別の画面で削除されると、前のデータが残ったまま404になる
   if (detail.error instanceof ApiFailure && detail.error.status === 404)
     return (
       <NotFound
-        title="作品が見つかりません"
+        title="Dropが見つかりません"
         description="削除されたか、URLが間違っている可能性があります。"
       />
     );
@@ -67,9 +67,11 @@ export function WorkDetail() {
     <div className="mx-auto max-w-2xl space-y-8 py-4 sm:py-8">
       <div className="space-y-3">
         <Link to="/works" className={`inline-block ${linkClass}`}>
-          作品一覧へ
+          Dropsへ戻る
         </Link>
-        <h1 className="text-2xl font-bold">作品の管理</h1>
+        <h1 lang="en" className="text-2xl font-bold">
+          Edit Drop
+        </h1>
       </div>
       {detail.isPending && <Loading />}
       {detail.isError && (
@@ -82,7 +84,7 @@ export function WorkDetail() {
         <>
           {work.hidden && (
             <p className="rounded-md border border-danger px-4 py-3 leading-relaxed">
-              この作品は、運営者が非公開にしています。共有URLを開いても表示されません。
+              このDropは、運営者が非公開にしています。共有URLを開いても表示されません。
             </p>
           )}
           <CopyUrl url={work.shareUrl} title={work.title} showUrl />
@@ -124,7 +126,7 @@ function TitleSection({ work, busy }: SectionProps) {
       >
         {(errors, pending) => (
           <Field
-            label="作品のタイトル"
+            label="Dropのタイトル"
             name="title"
             hint={`${LIMITS.titleChars}文字まで`}
             defaultValue={work.title}
@@ -230,7 +232,7 @@ function VersionSection({ work, busy }: SectionProps) {
       </ul>
       {active.length === 1 && (
         <p>
-          最後の版は削除できません。公開をやめるには、作品を削除してください。
+          最後の版は削除できません。公開をやめるには、Dropを削除してください。
         </p>
       )}
       {target && (
@@ -324,7 +326,7 @@ function DeleteSection({ work, busy }: SectionProps) {
   return (
     <section aria-labelledby="delete" className={sectionClass}>
       <h2 id="delete" className="text-xl font-bold">
-        作品を削除する
+        Dropを削除する
       </h2>
       <p>すべての版、コメント、リアクションが消えます。</p>
       <Button
@@ -335,11 +337,11 @@ function DeleteSection({ work, busy }: SectionProps) {
           setOpen(true);
         }}
       >
-        作品を削除する
+        Dropを削除する
       </Button>
       {open && (
         <ConfirmDialog
-          title="作品を削除しますか"
+          title="Dropを削除しますか"
           confirmLabel="削除する"
           pending={remove.isPending}
           error={remove.error}

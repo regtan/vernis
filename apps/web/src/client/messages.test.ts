@@ -20,8 +20,14 @@ const shown = (run: () => Promise<unknown>) =>
 const japanese = /^[^a-z]*[ぁ-んァ-ヶ一-龠][^a-z]*。$/;
 
 test("すべての失敗を、日本語の案内に変える", () => {
-  for (const code of errorCodeSchema.options)
-    expect(errorMessage(new ApiFailure(400, code))).toMatch(japanese);
+  for (const code of errorCodeSchema.options) {
+    const message = errorMessage(new ApiFailure(400, code));
+    if (code === "LAST_VERSION")
+      expect(message).toBe(
+        "最後の版は削除できません。公開をやめるには、Dropを削除してください。",
+      );
+    else expect(message).toMatch(japanese);
+  }
   for (const code of ["INVALID_PASSWORD", "INVALID_USERNAME", "UNKNOWN_CODE"])
     expect(errorMessage(new AuthFailure(400, code))).toMatch(japanese);
   for (const error of [new ConnectionFailure(), new Error("raw"), null])

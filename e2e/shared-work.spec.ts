@@ -50,7 +50,7 @@ test("TC-08-01 TC-08-02 TC-11-01 TC-11-E01 投稿者とゲスト2人で、公開
 
   await test.step("TC-07-02 変更したタイトルが、一覧と作品ページに出る", async () => {
     await owner.goto(`/works/${work.id}`);
-    await owner.getByLabel("作品のタイトル").fill("夜の空");
+    await owner.getByLabel("Dropのタイトル").fill("夜の空");
     await owner.getByRole("button", { name: "保存する" }).click();
     await expect(owner.getByText("タイトルを保存しました。")).toBeVisible();
     await owner.goto("/works");
@@ -83,7 +83,7 @@ test("TC-08-01 TC-08-02 TC-11-01 TC-11-E01 投稿者とゲスト2人で、公開
     await work.remove();
     await a.goto(work.url);
     await expect(
-      a.getByRole("heading", { name: "作品を表示できません" }),
+      a.getByRole("heading", { name: "Dropを表示できません" }),
     ).toBeVisible();
     await expect(a.locator("iframe")).toHaveCount(0);
     expect(new Set(contentUrls).size).toBe(2);
