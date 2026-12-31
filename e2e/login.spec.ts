@@ -9,6 +9,7 @@ import {
 } from "./fixtures/account";
 import { expectNoHorizontalScroll } from "./fixtures/inspect";
 import { mailbox, select } from "./fixtures/mailbox";
+import { openMenu } from "./fixtures/menu";
 
 test("TC-01-01 TC-02-01 TC-02-02 登録、ログアウト、ログインができる", async ({
   page,
@@ -28,6 +29,7 @@ test("TC-01-01 TC-02-01 TC-02-02 登録、ログアウト、ログインがで�
     sameSite: "Lax",
   });
 
+  await openMenu(page);
   await page.getByRole("button", { name: "ログアウト" }).click();
   await expect(heading(page, "ログイン")).toBeVisible();
   await page.goto("/works");
@@ -46,6 +48,7 @@ test("TC-02-E01 誤ったパスワードではログインできず、外部へ�
   const account = newAccount();
   await signup(page, account);
   await expect(heading(page, "Drops")).toBeVisible();
+  await openMenu(page);
   await page.getByRole("button", { name: "ログアウト" }).click();
   await page.goto("/login?next=https%3A%2F%2Fevil.example.com%2F");
   await login(page, { ...account, password: "wrong-password" });

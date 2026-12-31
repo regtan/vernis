@@ -10,6 +10,7 @@ import {
 } from "./fixtures/account";
 import { expectNoHorizontalScroll } from "./fixtures/inspect";
 import { mailbox } from "./fixtures/mailbox";
+import { openMenu } from "./fixtures/menu";
 
 test("TC-01-02 TC-03-03 TC-04-02 TC-04-03 未確認から確認、アドレス変更までできる", async ({
   page,
@@ -97,6 +98,7 @@ test("TC-04-01 TC-04-E01 現在のパスワードが正しいときだけ変更�
   await expect(heading(other, "ログイン")).toBeVisible();
   await page.reload();
   await expect(heading(page, "設定")).toBeVisible();
+  await openMenu(page);
   await page.getByRole("button", { name: "ログアウト" }).click();
   await expect(heading(page, "ログイン")).toBeVisible();
   await login(page, account);

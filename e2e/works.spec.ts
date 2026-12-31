@@ -9,6 +9,7 @@ import {
   test,
 } from "./fixtures/account";
 import { expectNoHorizontalScroll } from "./fixtures/inspect";
+import { openMenu } from "./fixtures/menu";
 import { publish, versionHtml } from "./fixtures/work";
 
 const htmlFile = (body: string) => ({
@@ -30,6 +31,7 @@ test("TC-03-03 TC-07-02 未確認の投稿者が、投稿から削除まで完�
   const account = newAccount();
   await signup(signupPage, account);
   await expect(heading(signupPage, "Drops")).toBeVisible();
+  await openMenu(signupPage);
   await signupPage.getByRole("button", { name: "ログアウト" }).click();
   await expect(heading(signupPage, "ログイン")).toBeVisible();
 

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { alice, click, fill, showApp } from "../test-app";
 
@@ -58,10 +58,12 @@ test("通信の失敗では、同じリンクのまま再試行できる", async
 test("再設定が済むと、画面に残るログイン状態を捨てる", async () => {
   reply(200);
   showApp("/reset-password#token=valid", alice);
+  fireEvent.click(await screen.findByRole("button", { name: "メニュー" }));
   await screen.findByRole("button", { name: "ログアウト" });
   fill("新しいパスワード", "new-password");
   click("変更する");
   await screen.findByRole("link", { name: "ログインする" });
+  expect(screen.queryByRole("button", { name: "メニュー" })).toBeNull();
   expect(screen.queryByRole("button", { name: "ログアウト" })).toBeNull();
 });
 

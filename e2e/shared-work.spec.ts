@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures/account";
+import { openMenu } from "./fixtures/menu";
 import {
   comments,
   openAsGuest,
@@ -137,4 +138,17 @@ test("同じゲストが2タブから同時に初投稿しても両方を削除�
   await first.reload();
   await openFeedback(first);
   await expect(first.getByText("コメントはまだありません。")).toBeVisible();
+});
+
+test("共有ページでDropの中を押すとメニューが閉じる", async ({ page }) => {
+  const work = await publish(page, versionHtml(1, "<button>作品内</button>"));
+  await page.goto(work.url);
+  const inside = workFrame(page).getByRole("button", { name: "作品内" });
+  await expect(inside).toBeVisible();
+  await openMenu(page);
+  await inside.click();
+  await expect(page.getByRole("button", { name: "メニュー" })).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
 });

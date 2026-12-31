@@ -8,7 +8,7 @@ import {
   signup,
   test,
 } from "./fixtures/account";
-import { inspect } from "./fixtures/inspect";
+import { analyze, expectNoHorizontalScroll, inspect } from "./fixtures/inspect";
 import {
   comments,
   openAsGuest,
@@ -367,4 +367,33 @@ test("TC-18-04 キーボードだけで、登録、投稿、管理、閲覧、�
   await type("コメントの本文", "キーボードからの感想");
   await press("コメントする", "button");
   await expect(comments(page)).toContainText("キーボードからの感想");
+});
+
+test("キーボードでメニューを開き、狭い画面でも各項目に進める", async ({
+  page,
+}) => {
+  await signup(page, newAccount());
+  await expect(heading(page, "Drops")).toBeVisible();
+  await page.goto("/works");
+  const toggle = page.getByRole("button", { name: "メニュー" });
+  await expect(toggle).toBeVisible();
+  await tabTo(page, toggle);
+  await page.keyboard.press("Enter");
+  const panel = page.getByRole("navigation", { name: "メニュー" });
+  await expect(panel).toBeVisible();
+  for (const width of [375, 320]) {
+    await page.setViewportSize({ width, height: 700 });
+    await expectNoHorizontalScroll(page);
+    expect((await analyze(page)).violations).toEqual([]);
+    await expect(panel).toBeVisible();
+  }
+  for (const name of ["Drops", "招待", "設定"]) {
+    await page.keyboard.press("Tab");
+    await expect(panel.getByRole("link", { name })).toBeFocused();
+  }
+  await page.keyboard.press("Tab");
+  await expect(panel.getByRole("button", { name: "ログアウト" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(toggle).toBeFocused();
+  await expect(panel).toBeHidden();
 });

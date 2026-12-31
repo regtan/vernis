@@ -7,6 +7,7 @@ import {
   test,
 } from "./fixtures/account";
 import { mailbox } from "./fixtures/mailbox";
+import { openMenu } from "./fixtures/menu";
 import { ops } from "./fixtures/ops";
 
 test("運営者の発行から、仲間の登録、再設定後のログインまで通る", async ({
@@ -27,6 +28,7 @@ test("運営者の発行から、仲間の登録、再設定後のログイン�
     "メールアドレスを確認しました。",
   );
 
+  await openMenu(page);
   await page.getByRole("link", { name: "招待", exact: true }).click();
   await page.getByRole("button", { name: "招待コードを発行する" }).click();
   const invitation = await page
@@ -43,6 +45,7 @@ test("運営者の発行から、仲間の登録、再設定後のログイン�
   await page.reload();
   await expect(page.getByRole("listitem")).toContainText("使用済み");
 
+  await openMenu(page);
   await page.getByRole("button", { name: "ログアウト" }).click();
   await expect(heading(page, "ログイン")).toBeVisible();
   await page.goto("/works");
