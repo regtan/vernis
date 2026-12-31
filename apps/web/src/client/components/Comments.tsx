@@ -83,7 +83,7 @@ export function Comments({
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2">
         <CommentForm
           shareId={shareId}
           versionNo={versionNo}
@@ -153,13 +153,10 @@ function CommentRow({
   onDelete: () => void;
 }) {
   return (
-    <li data-row={comment.id} className="space-y-1.5 py-4">
-      <p className="font-semibold wrap-anywhere">{comment.authorName}</p>
-      <p className="leading-relaxed wrap-anywhere whitespace-pre-wrap">
-        {comment.body}
-      </p>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 text-sm text-muted">
-        <p>
+    <li data-row={comment.id} className="py-2">
+      <div className="flex flex-wrap items-center gap-x-2">
+        <p className="font-semibold wrap-anywhere">{comment.authorName}</p>
+        <p className="text-sm text-muted">
           <span>
             rev{comment.versionNo}
             {comment.versionDeleted && "（削除済み）"}
@@ -169,7 +166,7 @@ function CommentRow({
         {comment.canDelete && (
           <button
             type="button"
-            className="min-h-11 cursor-pointer px-2 font-semibold text-danger underline underline-offset-4"
+            className="ml-auto min-h-11 cursor-pointer px-2 text-sm font-semibold text-danger underline underline-offset-4"
             aria-label={`${comment.authorName}さんのコメントを削除する`}
             onClick={onDelete}
           >
@@ -177,6 +174,9 @@ function CommentRow({
           </button>
         )}
       </div>
+      <p className="leading-relaxed wrap-anywhere whitespace-pre-wrap">
+        {comment.body}
+      </p>
     </li>
   );
 }

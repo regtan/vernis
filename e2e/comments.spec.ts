@@ -26,7 +26,7 @@ test("TC-12-01 TC-12-03 TC-12-04 TC-13-02 ゲストが投稿し、自分のコ�
   await expect(guest.getByLabel("名前", { exact: true })).toHaveValue(
     "ゲストA",
   );
-  const bodies = await comments(guest).locator("p:nth-of-type(2)").all();
+  const bodies = await comments(guest).locator(":scope > p").all();
   expect(await Promise.all(bodies.map((body) => body.innerText()))).toEqual([
     "1行目\n2行目",
     "次の\n感想",
@@ -72,7 +72,9 @@ test("TC-12-02 TC-13-01 投稿者は表示名で投稿し、他人のコメン�
   await expect(page.getByLabel("名前", { exact: true })).toHaveCount(0);
   await postComment(page, "投稿者の返事");
   await expect(comments(page)).toHaveCount(2);
-  await expect(comments(page).nth(1)).toContainText(/^u[\w-]+さん投稿者の返事/);
+  await expect(comments(page).nth(1)).toContainText(
+    /^u[\w-]+さんrev1、.*投稿者の返事$/,
+  );
   await comments(page)
     .first()
     .getByRole("button", { name: "ゲストAさんのコメントを削除する" })
@@ -147,4 +149,67 @@ test("作品ページは375pxに収まり、アクセシビリティの違反が
   const axe = await analyze(guest, "iframe");
   expect(axe.violations).toEqual([]);
   expect(axe.incomplete).toEqual([]);
+});
+
+test("TC-11-01 コメント入力の上端と一覧の幅を保ち、改行で本文欄が伸びる", async ({
+  page,
+  newContext,
+}) => {
+  const work = await publish(page, versionHtml(1));
+  const guest = await openAsGuest(newContext, work.url);
+  await postComment(guest, "最初の感想", "ゲスト");
+  const panel = guest.locator("[data-scroll-region]");
+  const list = guest.getByRole("list", { name: "コメントの一覧" });
+  await expect(list).toBeVisible();
+  const name = guest.getByLabel("名前", { exact: true });
+  const body = guest.getByLabel("コメントの本文");
+  const button = guest.getByRole("button", { name: "コメントする" });
+  for (const width of [1280, 375, 320]) {
+    await guest.setViewportSize({ width, height: 800 });
+    await body.fill("");
+    const [n, b, s] = await Promise.all(
+      [name, body, button].map((locator) =>
+        locator.evaluate(
+          (el) => el.getBoundingClientRect().toJSON() as DOMRect,
+        ),
+      ),
+    );
+    expect(b.y).toBe(s.y);
+    expect(b.right).toBeLessThanOrEqual(s.x);
+    expect(b.height).toBeCloseTo(44, 0);
+    if (width === 1280) {
+      expect(n.y).toBe(b.y);
+      expect(n.right).toBeLessThanOrEqual(b.x);
+      const inner = await panel.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return (
+          el.clientWidth -
+          parseFloat(style.paddingLeft) -
+          parseFloat(style.paddingRight)
+        );
+      });
+      expect(await list.evaluate((el) => el.clientWidth)).toBe(inner);
+    } else {
+      expect(n.bottom).toBeLessThanOrEqual(b.y);
+    }
+    await body.fill("一行目");
+    await body.press("Enter");
+    await body.pressSequentially("2");
+    await expect(body).toHaveValue("一行目\n2");
+    await expect(comments(guest)).toHaveCount(1);
+    expect(await body.evaluate((el) => el.clientHeight)).toBeGreaterThan(
+      b.height,
+    );
+    await body.fill("行\n".repeat(8));
+    expect(await body.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(
+      true,
+    );
+    expect(await body.evaluate((el) => el.getBoundingClientRect().top)).toBe(
+      await button.evaluate((el) => el.getBoundingClientRect().top),
+    );
+    expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+      true,
+    );
+    await expectNoHorizontalScroll(guest);
+  }
 });

@@ -34,9 +34,8 @@ export function SharedWork() {
 function Viewer({ shareId, work }: { shareId: string; work: Work }) {
   usePageTitle(work.title);
   const slot = useContext(HeaderSlot);
-  const [autoRefresh, setAutoRefresh] = useState(true);
-  useFeedRefresh(shareId, autoRefresh);
   const client = useQueryClient();
+  useFeedRefresh(shareId);
   // 見ている間に版が増えても、表示は切り替えない
   const [versionNo, setVersionNo] = useState(work.latestVersionNo);
   const version = work.versions.find((v) => v.versionNo === versionNo);
@@ -136,8 +135,6 @@ function Viewer({ shareId, work }: { shareId: string; work: Work }) {
         shareId={shareId}
         versionNo={versionNo}
         versionDeleted={!version}
-        autoRefresh={autoRefresh}
-        onAutoRefresh={setAutoRefresh}
       />
     </div>
   );

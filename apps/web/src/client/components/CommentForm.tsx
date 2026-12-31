@@ -94,8 +94,9 @@ export function CommentForm({
   }
 
   return (
-    <div className="space-y-3 [&>form]:space-y-2">
+    <div className="grid grid-cols-1 gap-2">
       <Form
+        className="comment-form flex flex-wrap items-start gap-2 [&>[role=alert]]:order-last [&>[role=alert]]:w-full [&>button]:mt-5 [&>button]:shrink-0 [&>button]:whitespace-nowrap max-sm:[&>button]:px-2"
         schema={user ? memberSchema : guestSchema}
         submit={submit}
         disabled={session.isPending || versionDeleted}
@@ -104,42 +105,44 @@ export function CommentForm({
       >
         {(errors) => (
           <>
-            {user ? (
-              <p className="text-sm wrap-anywhere">
-                {user.name} としてコメントします。
-              </p>
-            ) : (
+            {!user && (
+              <div className="w-full sm:w-48">
+                <Field
+                  compact
+                  label="名前"
+                  name="guestName"
+                  autoComplete="nickname"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  error={errors.guestName}
+                />
+              </div>
+            )}
+            <div className="min-w-0 flex-1">
               <Field
-                label="名前"
-                name="guestName"
-                autoComplete="nickname"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                error={errors.guestName}
+                compact
+                multiline
+                label="コメントの本文"
+                name="body"
+                rows={1}
+                hint={`${user ? `${user.name} として、` : ""}rev${versionNo}にコメントします。${LIMITS.commentChars}文字まで。`}
+                value={body}
+                onChange={(event) => {
+                  setBody(event.target.value);
+                  setPosted(false);
+                }}
+                error={errors.body}
               />
-            )}
-            <Field
-              multiline
-              label="コメントの本文"
-              name="body"
-              rows={2}
-              hint={`${LIMITS.commentChars}文字まで。表示中のrev${versionNo}へのコメントになります。`}
-              value={body}
-              onChange={(event) => {
-                setBody(event.target.value);
-                setPosted(false);
-              }}
-              error={errors.body}
-            />
-            {versionDeleted && (
-              <p className="text-sm text-danger">
-                削除されたrevにはコメントできません。最新のrevに切り替えてください。
-              </p>
-            )}
+            </div>
           </>
         )}
       </Form>
-      <p role="status" className="text-sm">
+      {versionDeleted && (
+        <p className="text-sm text-danger">
+          削除されたrevにはコメントできません。最新のrevに切り替えてください。
+        </p>
+      )}
+      <p role="status" className="text-sm empty:sr-only">
         {posted && "コメントを投稿しました"}
       </p>
     </div>

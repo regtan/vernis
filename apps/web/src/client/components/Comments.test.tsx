@@ -107,6 +107,10 @@ test("ゲストは名前を、ログイン中は本文だけを、表示中の�
   expect(value("名前")).toBe("ゲストB");
   cleanup();
   await open(alice);
+  screen.getByRole("textbox", {
+    name: "コメントの本文",
+    description: /アリス として、rev2にコメントします。1000文字まで。/,
+  });
   expect(screen.queryByLabelText("名前")).toBeNull();
   fill("コメントの本文", "本文だけ");
   click("コメントする");

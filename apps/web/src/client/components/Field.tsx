@@ -12,11 +12,13 @@ export function Field({
   hint,
   error,
   multiline,
+  compact = false,
   ...props
 }: (
   | (InputHTMLAttributes<HTMLInputElement> & { multiline?: false })
   | (TextareaHTMLAttributes<HTMLTextAreaElement> & { multiline: true })
 ) & {
+  compact?: boolean;
   label: string;
   hint?: string;
   error?: string;
@@ -29,18 +31,29 @@ export function Field({
     id,
     "aria-invalid": error ? true : undefined,
     "aria-describedby": describedBy || undefined,
-    className: inputClass,
+    className: compact ? `${inputClass} block min-h-11 py-2!` : inputClass,
   };
+  const description = hint && (
+    <p
+      id={`${id}-hint`}
+      className={
+        compact ? "text-xs text-muted wrap-anywhere" : "text-sm text-muted"
+      }
+    >
+      {hint}
+    </p>
+  );
   return (
-    <div className="space-y-1.5">
-      <label htmlFor={id} className="block font-semibold">
+    <div className={compact ? "space-y-1" : "space-y-1.5"}>
+      <label
+        htmlFor={id}
+        className={
+          compact ? "block text-xs font-semibold" : "block font-semibold"
+        }
+      >
         {label}
       </label>
-      {hint && (
-        <p id={`${id}-hint`} className="text-sm text-muted">
-          {hint}
-        </p>
-      )}
+      {!compact && description}
       {multiline ? (
         <textarea
           {...(props as TextareaHTMLAttributes<HTMLTextAreaElement>)}
@@ -52,6 +65,7 @@ export function Field({
           {...common}
         />
       )}
+      {compact && description}
       {error && (
         <p id={`${id}-error`} className="text-sm text-danger">
           {error}

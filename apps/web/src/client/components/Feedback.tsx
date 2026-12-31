@@ -11,16 +11,12 @@ export function Feedback({
   shareId,
   versionNo,
   versionDeleted,
-  autoRefresh,
-  onAutoRefresh,
 }: {
   title: string;
   ownerName: string;
   shareId: string;
   versionNo: number;
   versionDeleted: boolean;
-  autoRefresh: boolean;
-  onAutoRefresh: (enabled: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
   const reactions = useReactions(shareId);
@@ -114,7 +110,7 @@ export function Feedback({
         </div>
         <div
           data-scroll-region
-          className="overflow-y-auto overscroll-contain px-4 pb-4"
+          className="overflow-y-auto overscroll-contain px-4 pt-2 pb-4"
         >
           {reactions.loadError && (
             <ErrorNotice
@@ -135,15 +131,6 @@ export function Feedback({
             <p className="mx-3 min-w-0 flex-1 text-sm text-muted wrap-anywhere max-sm:order-first max-sm:mx-0 max-sm:basis-full max-sm:pt-2">
               {title}（投稿者 {ownerName}）
             </p>
-            <label className="flex min-h-11 items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                className="size-5 shrink-0 accent-lacquer"
-                checked={autoRefresh}
-                onChange={(event) => onAutoRefresh(event.target.checked)}
-              />
-              他の人の反応を自動で表示する
-            </label>
           </div>
           <Comments
             shareId={shareId}

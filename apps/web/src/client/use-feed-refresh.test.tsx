@@ -61,30 +61,6 @@ test("隠れている間は取得せず、戻ると両方を更新する", async
   expect(reads()).toEqual([4, 4]);
 });
 
-test("自動の更新を止められ、再開するとすぐに反映する", async () => {
-  const server = serveWork([comment("1")]);
-  showApp("/w/s1", null);
-  await screen.findByText("本文1");
-  await act(async () =>
-    screen.getByRole("button", { name: /^コメント/, expanded: false }).click(),
-  );
-  const toggle = screen.getByRole("checkbox", {
-    name: "他の人の反応を自動で表示する",
-  });
-  await act(async () => toggle.click());
-  server.comments = [comment("1"), comment("2")];
-  await cycle();
-  await setVisibility("hidden");
-  await setVisibility("visible");
-  await cycle();
-  expect(server.count("GET /comments")).toBe(1);
-  expect(ids()).toEqual(["1"]);
-  await act(async () => toggle.click());
-  await screen.findByText("本文2");
-  await cycle();
-  expect(server.count("GET /comments")).toBe(3);
-});
-
 test("取得中に先頭が消え末尾が増えても、次の周期までにそろう", async () => {
   const server = serveWork(
     Array.from({ length: 51 }, (_, i) => comment(`${i}`)),
@@ -158,7 +134,7 @@ test("作品が消えたら外し、版だけが消えたら最新へ案内す�
   expect(screen.queryByRole("heading", { name: "コメント" })).toBeNull();
 });
 
-test("自動更新を止めても初回のリアクションは届く", async () => {
+test("タブを隠しても初回のリアクションは届く", async () => {
   const server = serveWork([comment("1")]);
   let release = (_: Response) => {};
   const held = new Promise<Response>((resolve) => {
@@ -170,7 +146,7 @@ test("自動更新を止めても初回のリアクションは届く", async ()
   await act(async () =>
     screen.getByRole("button", { name: /^コメント/, expanded: false }).click(),
   );
-  await act(async () => screen.getByRole("checkbox").click());
+  await setVisibility("hidden");
   release(Response.json(server.reactions));
   await screen.findByRole("button", { name: "いいね 2件" });
 });
