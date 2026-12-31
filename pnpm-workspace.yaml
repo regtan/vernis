@@ -7,8 +7,8 @@ allowBuilds:
 # テストとビルドの道具が固定している古い依存を、脆弱性の修正版に上げる。
 # 上流が更新されて pnpm audit が通るようになったら外す。
 overrides:
-  "miniflare>undici": "^7.30.1"
-  "miniflare>sharp": "^0.35.5"
+  "miniflare@5.20260815.0-alpha>undici": "^7.30.1"
+  "miniflare@5.20260815.0-alpha>sharp": "^0.35.5"
   "miniflare>ws": "^8.23.2"
   "@cloudflare/vite-plugin>ws": "^8.23.2"
   "@cloudflare/vitest-pool-workers>zod": "^4.6.6"

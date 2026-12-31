@@ -5,6 +5,16 @@ import { expect } from "./account";
 const overflows = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
 
+export async function expectNoHorizontalScroll(
+  page: Page,
+  name = new URL(page.url()).pathname,
+) {
+  expect(
+    await overflows(page),
+    `${name}: 幅${page.viewportSize()?.width}px`,
+  ).toBe(false);
+}
+
 /** 日本語を含まない、英字の表示を集める。利用者の入力とURLは除く */
 const foreignTexts = (page: Page, inputs: string[]) =>
   page.evaluate((known) => {
@@ -47,7 +57,7 @@ export async function inspect(page: Page, name: string, inputs: string[] = []) {
   // 320pxは、幅1280pxの画面を400%に拡大した状態に当たる
   for (const width of [375, 320]) {
     await page.setViewportSize({ width, height: size.height });
-    expect(await overflows(page), `${name}: 幅${width}px`).toBe(false);
+    await expectNoHorizontalScroll(page, name);
   }
   // 利用者が文字の間隔を広げても、はみ出しや欠けがない（達成基準1.4.12）
   const clipped = await page.evaluate(() => {

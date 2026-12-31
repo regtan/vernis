@@ -8,6 +8,7 @@ import {
   signup,
   test,
 } from "./fixtures/account";
+import { expectNoHorizontalScroll } from "./fixtures/inspect";
 
 const htmlFile = (body: string) => ({
   name: "sample.html",
@@ -69,11 +70,7 @@ test("TC-03-03 TC-07-02 未確認の投稿者が、投稿から削除まで完�
 
   await page.setViewportSize({ width: 375, height: 700 });
   const check = async () => {
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= window.innerWidth,
-      ),
-    ).toBe(true);
+    await expectNoHorizontalScroll(page);
     const axe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();

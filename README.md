@@ -40,7 +40,7 @@ AIツールなどで作ったHTMLをアップロードしてURLで共有し、�
 
 ## ローカル開発
 
-Node.js 26 LTS と pnpm 11（11.11.0）を用意し、リポジトリのルートで初回のみ以下を行います。
+Node.js 26 LTS と [package.json](package.json) の `packageManager` で指定した版の pnpmを用意し、リポジトリのルートで初回のみ以下を行います。
 
 ```sh
 pnpm install --frozen-lockfile

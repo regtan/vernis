@@ -9,8 +9,7 @@ import {
   usernameSchema,
 } from "./validation";
 
-export const isoDateTimeSchema = z.iso.datetime();
-export type IsoDateTime = z.infer<typeof isoDateTimeSchema>;
+const isoDateTimeSchema = z.iso.datetime();
 
 export const errorCodeSchema = z.enum([
   "VALIDATION_ERROR",
@@ -58,14 +57,9 @@ export const signupRequestSchema = z.object({
 });
 export type SignupRequest = z.infer<typeof signupRequestSchema>;
 
-export const invitationStatusSchema = z.enum([
-  "unused",
-  "used",
-  "revoked",
-  "expired",
-]);
+const invitationStatusSchema = z.enum(["unused", "used", "revoked", "expired"]);
 export type InvitationStatus = z.infer<typeof invitationStatusSchema>;
-export const invitationSchema = z.object({
+const invitationSchema = z.object({
   id: z.string(),
   codeHint: z.string(),
   status: invitationStatusSchema,
@@ -108,12 +102,11 @@ export const ownedWorkDetailSchema = ownedWorkSchema.extend({
 });
 export type OwnedWorkDetail = z.infer<typeof ownedWorkDetailSchema>;
 
-export const sharedVersionSchema = z.object({
+const sharedVersionSchema = z.object({
   versionNo,
   contentUrl: z.url(),
   createdAt: isoDateTimeSchema,
 });
-export type SharedVersion = z.infer<typeof sharedVersionSchema>;
 export const sharedWorkSchema = z.object({
   title: titleSchema,
   ownerName: displayNameSchema,
@@ -155,4 +148,3 @@ export const guestCommentRequestSchema = createCommentRequestSchema.extend({
 });
 
 export const updateWorkRequestSchema = z.object({ title: titleSchema });
-export type UpdateWorkRequest = z.infer<typeof updateWorkRequestSchema>;

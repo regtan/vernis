@@ -435,8 +435,14 @@ const authOperations: AuthOperation[] = [
   },
   {
     path: "/change-email",
-    body: () => ({ newEmail: "new@example.com" }),
+    body: () => ({ currentPassword: PASSWORD, newEmail: "new@example.com" }),
     rejected: [
+      [
+        "別人のパスワード",
+        () => s.other,
+        { currentPassword: PASSWORD, newEmail: "new@example.com" },
+        400,
+      ],
       ["セッションなし", () => "", { newEmail: "new@example.com" }, 401],
     ],
   },
@@ -498,6 +504,7 @@ test("本人の操作は、対象のアカウントだけを変える", async ()
     );
   const before = rowsOf(await snapshot(), s.alice.id);
   const bobBefore = rowsOf(await snapshot(), s.bob.id);
+  let cookie = s.other;
   for (const [path, body] of [
     [
       "/change-password",
@@ -506,13 +513,23 @@ test("本人の操作は、対象のアカウントだけを変える", async ()
         newPassword: "new-password-1",
       },
     ],
-    ["/change-email", { newEmail: "new@example.com" }],
+    [
+      "/change-email",
+      { currentPassword: "new-password-1", newEmail: "new@example.com" },
+    ],
     ["/sign-out", {}],
-  ] as const)
-    expect(
-      (await request("POST", { path: `/api/auth${path}`, body }, s.other))
-        .status,
-    ).toBe(200);
+  ] as const) {
+    const response = await request(
+      "POST",
+      { path: `/api/auth${path}`, body },
+      cookie,
+    );
+    expect(response.status).toBe(200);
+    if (path === "/change-password") {
+      cookie = cookieOf(response);
+      expect(cookie).not.toBe(s.other);
+    }
+  }
   const after = await snapshot();
   expect(rowsOf(after, s.alice.id)).toEqual(before);
   expect(rowsOf(after, s.bob.id)).not.toEqual(bobBefore);

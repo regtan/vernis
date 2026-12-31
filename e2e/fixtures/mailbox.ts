@@ -10,7 +10,7 @@ const subjects = {
   change: "新しいメールアドレスの確認",
   reset: "パスワードの再設定",
 };
-export type Purpose = keyof typeof subjects;
+type Purpose = keyof typeof subjects;
 
 /** 記録位置より後に届いた、宛先と用途が一致するメールだけを選ぶ */
 export const select = (

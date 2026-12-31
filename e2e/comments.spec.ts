@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "./fixtures/account";
+import { expectNoHorizontalScroll } from "./fixtures/inspect";
 import {
   comments,
   openAsGuest,
@@ -130,11 +131,7 @@ test("作品ページは375pxに収まり、アクセシビリティの違反が
   await postComment(guest, "長".repeat(300), "a".repeat(30));
   await guest.getByRole("combobox", { name: "版" }).selectOption("1");
   await expect(guest.getByText("過去の版（v1）")).toBeVisible();
-  expect(
-    await guest.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBe(true);
+  await expectNoHorizontalScroll(guest);
   const axe = await new AxeBuilder({ page: guest })
     .exclude("iframe")
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])

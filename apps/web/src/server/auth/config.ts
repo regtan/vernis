@@ -1,14 +1,19 @@
+import { BASE_ERROR_CODES } from "@better-auth/core/error";
 import { type Mailer, passwordSchema, USERNAME_PATTERN } from "@vernis/shared";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError, createAuthMiddleware } from "better-auth/api";
+import {
+  APIError,
+  createAuthMiddleware,
+  getAuthoritativeSessionFromCtx,
+} from "better-auth/api";
 import { USERNAME_ERROR_CODES, username } from "better-auth/plugins/username";
 import { createDb } from "../db/client";
 import * as schema from "../db/schema";
 import type { Env } from "../env";
 import { createMailer, deliverLater } from "../services/mailer";
 
-export const RESET_TOKEN_SECONDS = 3600;
+const RESET_TOKEN_SECONDS = 3600;
 const VERIFICATION_TOKEN_SECONDS = 3600;
 /** 回数制限の記録を消してよいかの判断にも使う */
 export const LONGEST_RATE_LIMIT_SECONDS = 60;
@@ -30,6 +35,10 @@ export function createAuth(
   if (!env.BETTER_AUTH_SECRET)
     throw new Error("BETTER_AUTH_SECRETが設定されていません");
   const emailChanges = new WeakSet<object>();
+  const resetLinks = (userId: string) =>
+    env.DB.prepare(
+      "DELETE FROM verification WHERE value = ? AND identifier LIKE 'reset-password:%'",
+    ).bind(userId);
   return betterAuth({
     baseURL: env.APP_ORIGIN,
     secret: env.BETTER_AUTH_SECRET,
@@ -58,9 +67,10 @@ export function createAuth(
       revokeSessionsOnPasswordReset: true,
       // 標準の削除からパスワード更新までに作られたセッションも失効させる
       onPasswordReset: async ({ user }) => {
-        await env.DB.prepare("DELETE FROM session WHERE user_id = ?")
-          .bind(user.id)
-          .run();
+        await env.DB.batch([
+          env.DB.prepare("DELETE FROM session WHERE user_id = ?").bind(user.id),
+          resetLinks(user.id),
+        ]);
       },
       resetPasswordTokenExpiresIn: RESET_TOKEN_SECONDS,
       minPasswordLength: 8,
@@ -118,11 +128,7 @@ export function createAuth(
           },
           after: async (user, ctx) => {
             if (!ctx || !emailChanges.has(ctx)) return;
-            await env.DB.prepare(
-              "DELETE FROM verification WHERE value = ? AND identifier LIKE 'reset-password:%'",
-            )
-              .bind(user.id)
-              .run();
+            await resetLinks(user.id).run();
           },
         },
       },
@@ -141,15 +147,59 @@ export function createAuth(
             .first<string>("password");
           return { context: { loginHash } };
         }
+        if (ctx.path === "/change-email") {
+          const password = ctx.body?.currentPassword;
+          if (ctx.body && typeof ctx.body === "object")
+            Reflect.deleteProperty(ctx.body, "currentPassword");
+          const session = await getAuthoritativeSessionFromCtx(ctx);
+          if (!session?.session)
+            throw new APIError("UNAUTHORIZED", {
+              code: "UNAUTHORIZED",
+              message: "Unauthorized",
+            });
+          if (!passwordSchema.safeParse(password).success)
+            throw APIError.from(
+              "BAD_REQUEST",
+              BASE_ERROR_CODES.INVALID_PASSWORD,
+            );
+          const account =
+            await ctx.context.internalAdapter.findCredentialAccount(
+              session.user.id,
+            );
+          if (
+            !account?.password ||
+            !(await ctx.context.password.verify({
+              hash: account.password,
+              password,
+            }))
+          )
+            throw APIError.from(
+              "BAD_REQUEST",
+              BASE_ERROR_CODES.INVALID_PASSWORD,
+            );
+          return;
+        }
         if (ctx.path !== "/reset-password" && ctx.path !== "/change-password")
           return;
         if (!passwordSchema.safeParse(ctx.body?.newPassword).success)
           throw new APIError("BAD_REQUEST", {
             code: "INVALID_PASSWORD_LENGTH",
           });
+        if (ctx.path === "/change-password")
+          ctx.body.revokeOtherSessions = true;
       }),
       after: createAuthMiddleware(async (ctx) => {
         const session = ctx.context.newSession?.session;
+        if (ctx.path === "/change-password" && session) {
+          // 標準の削除からパスワード更新までに発行された分も取り消す
+          await env.DB.batch([
+            env.DB.prepare(
+              "DELETE FROM session WHERE user_id = ? AND id <> ?",
+            ).bind(session.userId, session.id),
+            resetLinks(session.userId),
+          ]);
+          return;
+        }
         if (ctx.path !== "/sign-in/username" || !session) return;
         const account = await ctx.context.internalAdapter.findCredentialAccount(
           session.userId,

@@ -13,7 +13,7 @@ const fieldOf: Partial<Record<string, string>> = {
   USERNAME_TAKEN: "username",
   EMAIL_TAKEN: "email",
 };
-export function signupErrors(error: unknown) {
+function signupErrors(error: unknown) {
   const field = error instanceof ApiFailure && fieldOf[error.code];
   return field ? { [field]: errorMessage(error) } : fieldErrors(error);
 }

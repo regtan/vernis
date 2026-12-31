@@ -200,6 +200,7 @@ test("TC-03-01 TC-03-02 再設定すると、旧パスワードと全端末の�
   await createUser("alice");
   await env.DB.prepare("UPDATE user SET email_verified = 1").run();
   const devices = [await login("alice"), await login("alice")];
+  const older = await requestReset("alice@example.com");
   for (const { cookie } of devices) expect((await me(cookie)).status).toBe(200);
   const { token } = await requestReset("alice@example.com");
   expect((await reset(token, "new-password-1")).status).toBe(200);
@@ -207,6 +208,7 @@ test("TC-03-01 TC-03-02 再設定すると、旧パスワードと全端末の�
   expect((await login("alice")).response.status).toBe(401);
   expect((await login("alice", "new-password-1")).response.status).toBe(200);
 
+  expect((await reset(older.token, "another-password")).status).toBe(400);
   const again = await reset(token, "new-password-2");
   expect(again.status).toBe(400);
   expect((await login("alice", "new-password-1")).response.status).toBe(200);
@@ -285,7 +287,11 @@ test("未確認の利用者も、新しい宛先のリンクで確認済みに�
   const { cookie } = await login("alice");
   const requested = await send(
     "/api/auth/change-email",
-    { newEmail: "new@example.com", callbackURL: "/settings" },
+    {
+      currentPassword: PASSWORD,
+      newEmail: "new@example.com",
+      callbackURL: "/settings",
+    },
     { cookie },
   );
   expect(requested.status).toBe(200);
@@ -406,9 +412,68 @@ test("セッション削除からパスワード更新までに成立したロ�
 const changeEmail = (cookie: string, newEmail: string, ip = nextIp()) =>
   send(
     "/api/auth/change-email",
-    { newEmail, callbackURL: "/settings" },
+    { currentPassword: PASSWORD, newEmail, callbackURL: "/settings" },
     { cookie, ip },
   );
+test("メール変更は未ログインなら401、不正なパスワードなら送信も変更もしない", async () => {
+  await createUser("alice");
+  const { cookie } = await login("alice");
+  await clearMails();
+  const path = "/api/auth/change-email";
+  const newEmail = "new@example.com";
+  expect((await send(path, { newEmail })).status).toBe(401);
+  for (const currentPassword of [
+    undefined,
+    123,
+    "a".repeat(129),
+    "wrong-password",
+  ]) {
+    const response = await send(
+      path,
+      { newEmail, currentPassword },
+      { cookie },
+    );
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ code: "INVALID_PASSWORD" });
+  }
+  expect(await mails()).toHaveLength(0);
+  expect(
+    await env.DB.prepare("SELECT email,email_verified FROM user").first(),
+  ).toEqual({ email: "alice@example.com", email_verified: 0 });
+});
+
+test("メール変更のパスワード誤りも1分3回まで", async () => {
+  await createUser("alice");
+  const { cookie } = await login("alice");
+  await clearMails();
+  vi.useFakeTimers({ toFake: ["Date"] });
+  const ip = nextIp();
+  for (let i = 0; i < 3; i++) {
+    const response = await send(
+      "/api/auth/change-email",
+      { newEmail: "new@example.com", currentPassword: "wrong-password" },
+      { cookie, ip },
+    );
+    expect(response.status).toBe(400);
+    vi.setSystemTime(Date.now() + 11000);
+  }
+  expect((await changeEmail(cookie, "new@example.com", ip)).status).toBe(429);
+  expect(await mails()).toHaveLength(0);
+});
+
+test("変更先の登録有無で応答を変えない", async () => {
+  await createUser("alice");
+  await createUser("bob");
+  const { cookie } = await login("alice");
+  await clearMails();
+  const used = await changeEmail(cookie, "bob@example.com");
+  expect(used.status).toBe(200);
+  expect(await mails()).toHaveLength(0);
+  const fresh = await changeEmail(cookie, "new@example.com");
+  expect(fresh.status).toBe(used.status);
+  expect(await fresh.json()).toEqual(await used.json());
+});
+
 async function changeLink() {
   const { cookie } = await login("alice");
   await clearMails();
@@ -460,4 +525,76 @@ test("変更確認メールも1分に3通まで", async () => {
     );
   }
   await vi.waitFor(async () => expect(await mails()).toHaveLength(3));
+});
+
+test("パスワード変更成功時だけ新しいセッションに切り替え、再設定リンクを失効する", async () => {
+  await createUser("alice");
+  await env.DB.prepare("UPDATE user SET email_verified = 1").run();
+  const { token } = await requestReset("alice@example.com");
+  const { cookie } = await login("alice");
+  const other = await login("alice");
+  const change = (currentPassword: string) =>
+    send(
+      "/api/auth/change-password",
+      {
+        currentPassword,
+        newPassword: "another-password",
+        revokeOtherSessions: false,
+      },
+      { cookie },
+    );
+  expect((await change("wrong-password")).ok).toBe(false);
+  for (const old of [cookie, other.cookie])
+    expect((await me(old)).status).toBe(200);
+  const response = await change(PASSWORD);
+  expect(response.status).toBe(200);
+  for (const old of [cookie, other.cookie])
+    expect((await me(old)).status).toBe(401);
+  expect((await me(cookieOf(response))).status).toBe(200);
+  expect((await reset(token, "other-password")).status).toBe(400);
+});
+
+test.each(["/api/auth/sign-in/username", "/api/v1/signup"])(
+  "%s は64KBを超える本文を拒否する",
+  async (path) => {
+    const response = await send(path, { body: "a".repeat(65536) });
+    expect(response.status).toBe(413);
+    expect(await response.json()).toMatchObject({
+      error: { code: "VALIDATION_ERROR" },
+    });
+  },
+);
+
+test("APIのエラー応答も保存と種類の誤判定を防ぐ", async () => {
+  const response = await send("/api/missing");
+  expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+  expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
+  expect(response.headers.get("Content-Security-Policy")).toContain(
+    "base-uri 'none'; form-action 'self'",
+  );
+});
+
+test("パスワード更新直前に作られたセッションも失効する", async () => {
+  await createUser("alice");
+  const { cookie } = await login("alice");
+  await env.DB.prepare(`CREATE TRIGGER concurrent_login BEFORE UPDATE OF password ON account BEGIN
+    INSERT INTO session(id,token,user_id,expires_at,updated_at)
+    VALUES ('concurrent','concurrent',NEW.user_id,(unixepoch()+3600)*1000,unixepoch()*1000);
+  END`).run();
+  try {
+    const response = await send(
+      "/api/auth/change-password",
+      { currentPassword: PASSWORD, newPassword: "another-password" },
+      { cookie },
+    );
+    expect(response.status).toBe(200);
+    expect((await me(cookieOf(response))).status).toBe(200);
+    expect(
+      await env.DB.prepare("SELECT count(*) AS total FROM session").first(
+        "total",
+      ),
+    ).toBe(1);
+  } finally {
+    await env.DB.prepare("DROP TRIGGER concurrent_login").run();
+  }
 });

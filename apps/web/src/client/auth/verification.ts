@@ -6,11 +6,11 @@ const callbackURL = "/settings?verified=1";
 
 export const sendVerification = (email: string) =>
   authPost("/send-verification-email", { email, callbackURL });
-export const requestEmailChange = (newEmail: string) =>
-  authPost("/change-email", { newEmail, callbackURL });
+export const requestEmailChange = (newEmail: string, currentPassword: string) =>
+  authPost("/change-email", { newEmail, currentPassword, callbackURL });
 
-export type LinkResult = "verified" | "failed";
-export interface LinkSearch {
+type LinkResult = "verified" | "failed";
+interface LinkSearch {
   verified?: LinkResult;
 }
 /** 確認に失敗すると、戻り先にerrorが加わる */

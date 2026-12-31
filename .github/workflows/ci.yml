@@ -33,7 +33,7 @@ jobs:
           node-version: "26"
           package-manager-cache: false
       - &pnpm
-        run: npm install --global pnpm@11.11.0
+        run: npm install --global "$(node -p 'require("./package.json").packageManager')"
       - run: pnpm install --frozen-lockfile
       - if: matrix.script == 'test:e2e'
         run: pnpm exec playwright install --with-deps chromium --only-shell

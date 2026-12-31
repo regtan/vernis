@@ -29,9 +29,8 @@ export async function readHtmlFile(request: Request) {
       );
     if (name !== "file" && size > FIELD_LIMIT) throw new HTTPException(400);
   });
-  const [file, ...extra] = parts.filter(({ name }) => name === "file");
-  if (file?.fileName === undefined || extra.length > 0)
-    throw new HTTPException(400);
+  const file = parts.find(({ name }) => name === "file");
+  if (file?.fileName === undefined) throw new HTTPException(400);
   const result = parseHtmlFile(file.fileName, file.bytes);
   if (!result.ok) throw new FileRejected(result.code, result.message);
   const { fileName, bytes } = file;
@@ -41,8 +40,7 @@ export async function readHtmlFile(request: Request) {
 /** fileを1件と、任意のtitleを読む */
 export async function readUpload(request: Request): Promise<Upload> {
   const { fileName, bytes, html, parts } = await readHtmlFile(request);
-  const [titlePart, ...extra] = parts.filter(({ name }) => name === "title");
-  if (extra.length > 0) throw new HTTPException(400);
+  const titlePart = parts.find(({ name }) => name === "title");
   const { title } = z.object({ title: optionalTitleSchema }).parse({
     title: titlePart && new TextDecoder().decode(titlePart.bytes),
   });

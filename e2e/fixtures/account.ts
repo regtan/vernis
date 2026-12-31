@@ -57,7 +57,7 @@ export function newAccount() {
     email: `${username}@example.com`,
   };
 }
-export type Account = ReturnType<typeof newAccount>;
+type Account = ReturnType<typeof newAccount>;
 
 export async function signup(page: Page, account: Account, code?: string) {
   await page.goto("/signup");

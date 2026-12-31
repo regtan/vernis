@@ -25,6 +25,9 @@
 
 - 独自APIと認証の `POST`・`PATCH`・`PUT`・`DELETE` は、`Origin` が本体ドメインと一致しなければ `403 FORBIDDEN_ORIGIN` を返す
 - CORSは許可しない
+- 認証を含む `/api/*` の本文は65,536バイトまで。超過時は `413 VALIDATION_ERROR` を共通の `ApiError` 形式で返す
+- `POST /api/v1/works` と `POST /api/v1/works/:id/versions` は本文全体の制限から除き、項目ごとの上限を適用する。`file` または `title` が重複した場合、2件目の本文を読む前に `400` を返す
+- 本体の全応答に `X-Content-Type-Options: nosniff` を付け、CSPに `base-uri 'none'; form-action 'self'` を指定する。`/api/*` の成功・失敗ともに `Cache-Control: private, no-store` を付ける
 
 ### 主なステータス 🟡
 
@@ -35,7 +38,7 @@
 | 403 | Origin不一致 |
 | 404 | 存在しない、削除済み、非公開、所有者でない |
 | 409 | 重複、上限到達、最後の版の削除 |
-| 413 | ファイルサイズ超過 |
+| 413 | 本文またはファイルのサイズ超過 |
 | 429 | 回数制限。`Retry-After` を付ける |
 
 ## 認証（Better Auth）
@@ -53,6 +56,10 @@
 | POST `/api/auth/change-email` | メールアドレスの変更 | REQ-008 |
 | POST `/api/auth/send-verification-email` | 確認メールの再送 | REQ-008 |
 | GET `/api/auth/verify-email` | 確認リンク | REQ-005 |
+
+`/change-email` は `newEmail` と `currentPassword`（文字列）を必須とする。未ログインは401。未確認の利用者を含め、現在のパスワードの欠落・型違い・128文字超・不一致は400 `INVALID_PASSWORD` とし、送信も変更もしない。誤りもIPごとに1分3回の制限に含め、超過は429。照合成功時は変更先の登録有無にかかわらず同じ200応答を返す。確認メールの再送にパスワードは不要。
+
+`/change-password` は `revokeOtherSessions` の省略・false指定にかかわらず、成功時に現在のブラウザに新しいセッションCookieを発行し、同じ利用者のほかのセッションをすべて失効させる。現在のパスワードが誤っていればセッションは変わらない。`/reset-password` の成功時は全端末からログアウトする。どちらも成功時に本人の未使用の再設定リンクをすべて無効にする。
 
 ### 無効にするエンドポイント 🟡
 
@@ -168,6 +175,8 @@
 - これ以外のパスとメソッドは `404` または `405` を返す
 
 ## 回数制限 🟡
+
+IP単位の集計ではIPv6の先頭64ビットを使う。IPv4射影アドレスは対応するIPv4と同じキーにする。
 
 | 対象 | 単位 | 上限 | 方法 |
 |---|---|---|---|
