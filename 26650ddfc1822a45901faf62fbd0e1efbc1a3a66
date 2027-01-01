@@ -1,0 +1,11 @@
+## 実施した作業
+- 検証環境向けの自動テスト（pnpm test:staging）と記録の文書 docs/operations/browser-check.md を作った（テストの実装はcodex）
+- 3エンジンで、登録、投稿、rev、ゲストの反応、Cookieの送信先、削除後の404、https、HSTSが合格した
+- 検証環境の直近のログに、トークン、招待コード、メールアドレスがないことを確認した
+
+## 背景・経緯
+- TASK-0044。作品配信が別ドメインの環境で、Chromium以外も含めて確かめるため
+- 攻撃を模した試験は、手元の環境に限る既存の制限を外さず、FirefoxとChromiumで手元に対して実行した
+
+## 次のステップ
+- 再設定メールの到着と、最新版のSafari、Chrome、Firefox、Edgeでの手動確認
