@@ -19,6 +19,7 @@
     "ops": "node scripts/ops/index.ts",
     "test": "WRANGLER_LOG_PATH=.wrangler/logs vitest run",
     "test:coverage": "WRANGLER_LOG_PATH=.wrangler/logs vitest run --coverage",
+    "test:staging": "playwright test --config playwright.staging.config.ts",
     "test:e2e": "playwright test"
   },
   "devDependencies": {
