@@ -36,7 +36,7 @@ async function invite(state: { usedAt?: number; revokedAt?: number } = {}) {
       state.revokedAt ?? null,
     )
     .run();
-  return { code, id: row.id };
+  return { code, id: row.id, expiresAt: row.expiresAt };
 }
 const input = (invitationCode: string, name = "alice") => ({
   invitationCode,
@@ -248,4 +248,33 @@ test("確認メールの配送に失敗しても、登録は成立する", async
     mail: "verify",
     failure: "send_failed",
   });
+});
+
+test("TC-05-B02 30日の1ms前に登録が完了し、期限ちょうどには未使用でも拒否する", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  const now = Date.now();
+  vi.setSystemTime(now);
+  const first = await invite();
+  const second = await invite();
+  const deadline = now + 30 * 86400000;
+  expect(first.expiresAt).toBe(deadline);
+  expect(second.expiresAt).toBe(deadline);
+  vi.setSystemTime(deadline - 1);
+  const response = await post(input(first.code));
+  expect(response.status).toBe(201);
+  const [user] = await users();
+  expect(await invitation(first.id)).toEqual({
+    used_by: user.id,
+    used_at: deadline - 1,
+  });
+  const session = await send("/api/auth/get-session", undefined, {
+    cookie: cookieOf(response),
+  });
+  expect(await session.json()).toMatchObject({ user: { id: user.id } });
+  vi.setSystemTime(deadline);
+  const rejected = await post(input(second.code, "bob"));
+  expect(rejected.status).toBe(400);
+  expect(await codeOf(rejected)).toBe("INVITATION_INVALID");
+  expect(await invitation(second.id)).toEqual(unused);
+  expect(await users()).toEqual([user]);
 });

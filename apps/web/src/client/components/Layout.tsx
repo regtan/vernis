@@ -1,5 +1,6 @@
 import { Link, Outlet, useLocation } from "@tanstack/react-router";
 import { createContext, useEffect, useRef, useState } from "react";
+import { LegalLinks } from "./LegalLinks";
 import { Navigation } from "./Navigation";
 
 export const HeaderSlot = createContext<HTMLDivElement | null>(null);
@@ -44,6 +45,9 @@ export function Layout() {
           <Outlet />
         </HeaderSlot.Provider>
       </main>
+      <footer className="border-t border-line px-4 py-2 group-has-[.shared-viewer]/layout:hidden">
+        <LegalLinks />
+      </footer>
     </div>
   );
 }

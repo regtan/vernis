@@ -8,6 +8,7 @@ import type {
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { createUser, login, send } from "../auth/test-auth";
 import { migrateDb, resetDb } from "../db/test-db";
+import { addVersion } from "../services/versions";
 import {
   clearWorks,
   codeOf,
@@ -15,17 +16,19 @@ import {
   count,
   createWork,
   form,
+  sharedPath,
   storedKeys,
   upload,
   WORKS,
 } from "./test-works";
 
 let cookie: string;
+let ownerId: string;
 beforeAll(migrateDb);
 beforeEach(async () => {
   await resetDb();
   await clearWorks();
-  await createUser("alice");
+  ownerId = (await createUser("alice")).id;
   cookie = (await login("alice")).cookie;
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -201,3 +204,49 @@ test("一覧の配信URLは版の追加と最新版の削除に追従する", as
     contentUrl: work.contentUrl,
   });
 });
+
+test.each(["R2", "D1"])(
+  "TC-19-E01 %s障害で追加に失敗すると投稿者にもゲストにも元の版だけが見える",
+  async (store) => {
+    const work = await createWork(cookie);
+    const shared = async () => {
+      const response = await send(sharedPath(work));
+      expect(response.status).toBe(200);
+      return response.json();
+    };
+    const original = await shared();
+    expect(original).toMatchObject({
+      latestVersionNo: 1,
+      versions: [{ versionNo: 1 }],
+    });
+    const keys = await storedKeys();
+    const bucket =
+      store === "R2"
+        ? ({
+            put: async () => {
+              throw new Error("R2の障害");
+            },
+          } as unknown as R2Bucket)
+        : env.WORKS_BUCKET;
+    if (store === "D1")
+      await env.DB.exec(
+        "CREATE TRIGGER fail_version BEFORE INSERT ON work_version BEGIN SELECT RAISE(ABORT, 'D1の障害'); END",
+      );
+    try {
+      await expect(
+        addVersion(
+          { DB: env.DB, WORKS_BUCKET: bucket },
+          work.id,
+          ownerId,
+          new TextEncoder().encode("<p>新しい版</p>"),
+        ),
+      ).rejects.toThrow(`${store}の障害`);
+    } finally {
+      if (store === "D1") await env.DB.exec("DROP TRIGGER fail_version");
+    }
+    expect(await active(work.id)).toEqual([1]);
+    expect((await detail(work.id)).latestVersionNo).toBe(1);
+    expect(await shared()).toEqual(original);
+    expect(await storedKeys()).toEqual(keys);
+  },
+);

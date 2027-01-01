@@ -116,6 +116,17 @@ const workDetailRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   indexRoute,
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/terms",
+    component: lazyRouteComponent(() => import("./routes/legal"), "Terms"),
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/privacy",
+    component: lazyRouteComponent(() => import("./routes/legal"), "Privacy"),
+  }),
+
   forgotPasswordRoute,
   resetPasswordRoute,
   sharedWorkRoute,

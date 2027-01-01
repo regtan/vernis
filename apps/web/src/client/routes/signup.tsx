@@ -5,6 +5,7 @@ import { ApiFailure, requestVoid } from "../api";
 import { refreshSession } from "../auth/session";
 import { Field } from "../components/Field";
 import { Form } from "../components/Form";
+import { legalLinkClass } from "../components/LegalLinks";
 import { linkClass, NarrowPage } from "../components/Page";
 import { errorMessage, fieldErrors } from "../messages";
 
@@ -78,6 +79,27 @@ export function Signup() {
               autoComplete="email"
               error={errors.email}
             />
+            <p className="text-sm text-muted">
+              登録すると、
+              <a
+                className={legalLinkClass}
+                href="/terms"
+                target="_blank"
+                rel="noopener"
+              >
+                利用規約
+              </a>
+              と
+              <a
+                className={legalLinkClass}
+                href="/privacy"
+                target="_blank"
+                rel="noopener"
+              >
+                プライバシーポリシー
+              </a>
+              に同意したことになります。
+            </p>
           </>
         )}
       </Form>

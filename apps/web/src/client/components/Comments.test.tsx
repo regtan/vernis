@@ -2,6 +2,7 @@
 
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
+import { contactEmail } from "../contact";
 import { alice, click, fill, showApp } from "../test-app";
 import { comment, failure, serveWork } from "../test-shared";
 
@@ -73,6 +74,17 @@ test("51件を、続きを含めて重複なく古い順に並べる", async () 
   await act(async () =>
     screen.getByRole("button", { expanded: false }).click(),
   );
+  const panel = within(screen.getByRole("region", { name: "コメント" }));
+  const list = panel.getByRole("list", { name: "コメントの一覧" });
+  const more = panel.getByRole("button", { name: "続きを読み込む" });
+  for (const name of ["利用規約", "プライバシーポリシー", "このDropを報告"]) {
+    const link = panel.getByRole("link", { name });
+    for (const element of [list, more]) {
+      expect(element.compareDocumentPosition(link)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    }
+  }
   click("続きを読み込む");
   await waitFor(() => expect(rows()).toHaveLength(51));
   click("コメントとリアクションを閉じる");
@@ -109,7 +121,8 @@ test("ゲストは名前を、ログイン中は本文だけを、表示中の�
   await open(alice);
   screen.getByRole("textbox", {
     name: "コメントの本文",
-    description: /アリス として、rev2にコメントします。1000文字まで。/,
+    description:
+      /アリス として、rev2にコメントします。1000文字まで。投稿すると利用規約が適用されます。/,
   });
   expect(screen.queryByLabelText("名前")).toBeNull();
   fill("コメントの本文", "本文だけ");
@@ -199,4 +212,28 @@ test("削除は確認してから送り、すでにないコメントは一覧�
   answer("削除する");
   await screen.findByText("このコメントはすでに削除されています");
   await waitFor(() => expect(rows()).toHaveLength(1));
+});
+
+test("コメント欄から共有URLを添えて報告できる", async () => {
+  serveWork();
+  await open();
+  const panel = within(screen.getByRole("region", { name: "コメント" }));
+  await panel.findByText("コメントはまだありません。");
+  panel.getByRole("textbox", {
+    name: "コメントの本文",
+    description:
+      /rev2にコメントします。1000文字まで。投稿すると利用規約が適用されます。/,
+  });
+  const report = new URL(
+    panel.getByRole<HTMLAnchorElement>("link", { name: "このDropを報告" }).href,
+  );
+  expect(report.protocol).toBe("mailto:");
+  expect(report.pathname).toBe(contactEmail);
+  expect(report.searchParams.get("subject")).toBe("Dropの報告");
+  expect(report.searchParams.get("body")).toBe(`${location.origin}/w/s1`);
+
+  for (const name of ["利用規約", "プライバシーポリシー"])
+    expect(panel.getByRole("link", { name }).getAttribute("target")).toBe(
+      "_blank",
+    );
 });

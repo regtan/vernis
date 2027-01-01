@@ -183,3 +183,32 @@ test("TC-11-04 閲覧ページから共有URLをコピーする", async ({
   await expect(share).toBeHidden();
   await expect(guest.getByText("URLをコピーしました")).toBeHidden();
 });
+
+test("TC-11-04 ログイン中も正規URLをコピーし、共有アイコンがチェックに変わる", async ({
+  page,
+}) => {
+  const work = await publish(page, versionHtml(1));
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto(`${work.url}?source=test#top`);
+  await expect(
+    page.getByRole("button", { name: "URLをコピーして共有する" }),
+  ).toBeVisible();
+  await openFeedback(page);
+  await expect(page.getByLabel("コメントの本文")).toHaveAccessibleDescription(
+    /として、rev1/,
+  );
+  await expect(page.getByLabel("名前", { exact: true })).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "コメントとリアクションを閉じる" })
+    .click();
+  const share = page.getByRole("button", { name: "URLをコピーして共有する" });
+  const check = share.locator('svg path[d="m4 12 5 5L20 6"]');
+  await expect(share.locator("circle")).toHaveCount(3);
+  await share.click();
+  await expect(check).toBeVisible();
+  await expect(page.getByText("URLをコピーしました")).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    work.url,
+  );
+  await expect(share.locator("circle")).toHaveCount(3);
+});
