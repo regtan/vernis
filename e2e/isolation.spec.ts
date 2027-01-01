@@ -1,11 +1,26 @@
 import { readFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import type { FrameLocator, Page } from "@playwright/test";
+import { chromium, type FrameLocator, type Page } from "@playwright/test";
 import local from "../apps/web/local.json" with { type: "json" };
-import { expect, origin, test } from "./fixtures/account";
+import { test as base, expect, origin } from "./fixtures/account";
 import { assertLoopback } from "./fixtures/isolation-target";
-import { openFeedback, publish } from "./fixtures/work";
+import { postComment, publish } from "./fixtures/work";
+
+// 手元のHTTPで認証Cookieを保存できないWebKitは、閲覧だけを担当する。
+const test = base.extend<{ owner: Page }>({
+  owner: async ({ browserName, page }, use) => {
+    if (browserName !== "webkit") return use(page);
+    const browser = await chromium.launch();
+    try {
+      const owner = await browser.newPage({ baseURL: origin });
+      await page.goto("/");
+      await use(owner);
+    } finally {
+      await browser.close();
+    }
+  },
+});
 
 const names = [
   "親の画面の読み取り",
@@ -59,7 +74,7 @@ test.beforeAll(async () => {
 test.afterAll(() => server.close());
 
 /** 投稿者としてログインしたまま、攻撃を試みる作品を開ける状態にする */
-async function prepare(page: Page) {
+async function prepare(page: Page, viewer: Page) {
   const target = await publish(page, "<title>守る作品</title><p>");
   const html = readFileSync("e2e/fixtures/isolation.html", "utf8")
     .replaceAll("__APP__", origin)
@@ -78,7 +93,7 @@ async function prepare(page: Page) {
   expect(response.status()).toBe(201);
   const { shareUrl } = await response.json();
   // JavaScriptから読めるCookieと保存領域にも、値がある状態で試す
-  await page.evaluate(() => {
+  await viewer.evaluate(() => {
     // biome-ignore lint/suspicious/noDocumentCookie: 作品から読めないことを確かめるための値
     document.cookie = "dummy=1; path=/";
     localStorage.setItem("dummy", "1");
@@ -109,8 +124,9 @@ async function runChecks(frame: FrameLocator | Page) {
 
 test("TC-15-E01 TC-15-E02 埋め込んだ作品は、本体の画面、保存領域、APIに触れられない", async ({
   page,
+  owner,
 }) => {
-  const { shareUrl, works } = await prepare(page);
+  const { shareUrl, works } = await prepare(owner, page);
   const before = await works();
   const posts: number[] = [];
   page.on("response", (response) => {
@@ -127,7 +143,7 @@ test("TC-15-E01 TC-15-E02 埋め込んだ作品は、本体の画面、保存領
   expect(results).toEqual(names.map((name) => `${name}: 阻止`));
   await expect.poll(() => posts).toEqual([403]);
   // 作品からの要求に投稿者のCookieが付いたとしても、送信元で拒否する
-  const forged = await page.request.post("/api/v1/works", {
+  const forged = await owner.request.post("/api/v1/works", {
     headers: { Origin: "null" },
     multipart: {
       file: {
@@ -142,10 +158,11 @@ test("TC-15-E01 TC-15-E02 埋め込んだ作品は、本体の画面、保存領
   expect(await works()).toEqual(before);
 
   // 本体の操作を挟み、遅れて移動が起きないことも確かめる
-  await openFeedback(page);
-  await page.getByLabel("コメントの本文").fill("画面は残っている");
-  await page.getByRole("button", { name: "コメントする" }).click();
-  await expect(page.getByText("コメントを投稿しました")).toBeVisible();
+  await postComment(
+    page,
+    "画面は残っている",
+    owner === page ? undefined : "ゲスト",
+  );
   expect(page.url()).toBe(shareUrl);
   expect(moves).toEqual([]);
   const cookies = await page.context().cookies();
@@ -153,8 +170,11 @@ test("TC-15-E01 TC-15-E02 埋め込んだ作品は、本体の画面、保存領
   expect(await page.evaluate(() => localStorage.getItem("dummy"))).toBe("1");
 });
 
-test("作品が開いた別の窓からも、元の画面を動かせない", async ({ page }) => {
-  const { shareUrl } = await prepare(page);
+test("作品が開いた別の窓からも、元の画面を動かせない", async ({
+  page,
+  owner,
+}) => {
+  const { shareUrl } = await prepare(owner, page);
   await page.goto(shareUrl);
   const opening = page.waitForEvent("popup");
   await page
@@ -165,15 +185,19 @@ test("作品が開いた別の窓からも、元の画面を動かせない", as
   await expect(popup.getByText("試行済み")).toBeVisible();
   const results = popup.locator("body > p:not(#r)");
   await expect(results).toHaveText(["参照なし", "参照なし", "参照なし"]);
-  await openFeedback(page);
-  await page.getByLabel("コメントの本文").fill("画面は残っている");
-  await page.getByRole("button", { name: "コメントする" }).click();
-  await expect(page.getByText("コメントを投稿しました")).toBeVisible();
+  await postComment(
+    page,
+    "画面は残っている",
+    owner === page ? undefined : "ゲスト",
+  );
   expect(page.url()).toBe(shareUrl);
 });
 
-test("TC-15-E03 配信URLを直接開いても、隔離されている", async ({ page }) => {
-  const { contentUrl, works } = await prepare(page);
+test("TC-15-E03 配信URLを直接開いても、隔離されている", async ({
+  page,
+  owner,
+}) => {
+  const { contentUrl, works } = await prepare(owner, page);
   const before = await works();
   const response = await page.goto(contentUrl);
   expect(response?.headers()["content-security-policy"]).toMatch(/^sandbox /);

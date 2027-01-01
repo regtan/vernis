@@ -157,7 +157,8 @@ test("TC-11-01 コメント入力の上端と一覧の幅を保ち、改行で�
 }) => {
   const work = await publish(page, versionHtml(1));
   const guest = await openAsGuest(newContext, work.url);
-  await postComment(guest, "最初の感想", "ゲスト");
+  const author = "名".repeat(30);
+  await postComment(guest, "最初の感想", author);
   const panel = guest.locator("[data-scroll-region]");
   const list = guest.getByRole("list", { name: "コメントの一覧" });
   await expect(list).toBeVisible();
@@ -200,7 +201,45 @@ test("TC-11-01 コメント入力の上端と一覧の幅を保ち、改行で�
     expect(await body.evaluate((el) => el.clientHeight)).toBeGreaterThan(
       b.height,
     );
+    const row = comments(guest).first();
+    const remove = row.getByRole("button", { name: /削除する/ });
+    await expect(remove).toBeVisible();
+    const rect = await remove.evaluate(
+      (el) => el.getBoundingClientRect().toJSON() as DOMRect,
+    );
+    expect(rect.height).toBeGreaterThanOrEqual(44);
+    expect(rect.right).toBeCloseTo(
+      await row.evaluate((el) => el.getBoundingClientRect().right),
+      0,
+    );
+    if (width <= 375)
+      expect(rect.top).toBeGreaterThanOrEqual(
+        await row
+          .getByText(author, { exact: true })
+          .evaluate((el) => el.getBoundingClientRect().bottom),
+      );
+    await body.fill(`${"行\n".repeat(4)}行`);
+    const five = await body.evaluate((el) => {
+      const css = getComputedStyle(el);
+      return {
+        height: el.clientHeight,
+        expected:
+          5 * parseFloat(css.lineHeight) +
+          parseFloat(css.paddingTop) +
+          parseFloat(css.paddingBottom),
+      };
+    });
+    expect(five.height).toBeCloseTo(five.expected, 0);
     await body.fill("行\n".repeat(8));
+    expect(await body.evaluate((el) => el.clientHeight)).toBe(five.height);
+    await expect(body).toHaveCSS("overflow-y", "auto");
+    expect(
+      await body.evaluate((el) => {
+        el.scrollTop = 0;
+        el.scrollTop = el.scrollHeight;
+        return el.scrollTop;
+      }),
+    ).toBeGreaterThan(0);
     expect(await body.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(
       true,
     );
@@ -212,4 +251,28 @@ test("TC-11-01 コメント入力の上端と一覧の幅を保ち、改行で�
     );
     await expectNoHorizontalScroll(guest);
   }
+});
+
+test("TC-11-01 field-sizing の対応時だけ手動の縦拡張を無効にする", async ({
+  page,
+}) => {
+  const work = await publish(page, versionHtml(1));
+  await page.goto(work.url);
+  await openFeedback(page);
+  const body = page.getByLabel("コメントの本文");
+  await expect(body).toHaveCSS("resize", "none");
+  // このページ内だけ対応時の規則を外し、非対応ブラウザに残る指定を調べる。
+  await page.evaluate(() => {
+    for (const sheet of document.styleSheets) {
+      for (const rule of Array.from(sheet.cssRules)) {
+        if (
+          rule instanceof CSSSupportsRule &&
+          rule.conditionText === "(field-sizing: content)"
+        ) {
+          while (rule.cssRules.length) rule.deleteRule(0);
+        }
+      }
+    }
+  });
+  await expect(body).toHaveCSS("resize", "vertical");
 });

@@ -123,3 +123,30 @@ test("確認リンクの結果を、検索パラメーターから読む", () =>
     verified: "failed",
   });
 });
+
+test("TC-19-E05 初回メールが届かない利用者が設定から再送し、確認後に戻る", async () => {
+  const fetch = serve(unverified, () => Response.json({ status: true }));
+  showApp("/settings", unverified);
+  await screen.findByText("未確認");
+  click("確認メールを再送する");
+  await screen.findByText(/確認メールを送りました/);
+  expect(fetch).toHaveBeenCalledWith(
+    "/api/auth/send-verification-email",
+    expect.objectContaining({
+      method: "POST",
+      body: JSON.stringify({
+        email: alice.user.email,
+        callbackURL: "/settings?verified=1",
+      }),
+    }),
+  );
+  expect(screen.queryByText("確認済み")).toBeNull();
+  cleanup();
+  serve(alice, () => Response.json({}));
+  showApp("/settings?verified=1", alice);
+  await screen.findByText("確認済み");
+  await screen.findByText("メールアドレスを確認しました。");
+  expect(
+    screen.queryByRole("button", { name: "確認メールを再送する" }),
+  ).toBeNull();
+});

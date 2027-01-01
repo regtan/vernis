@@ -45,7 +45,9 @@ test("共有URLをコピーし、最後の成功から2秒で案内を消す", a
 test("拒否されたらURLを選択し、閉じるボタンとEscapeでフォーカスを戻す", async () => {
   const button = setup(vi.fn().mockRejectedValue(new Error("denied")));
   for (const keyboard of [false, true]) {
-    fireEvent.click(button);
+    await act(async () => {
+      fireEvent.click(button);
+    });
     await screen.findByText(url);
     expect(window.getSelection()?.toString()).toBe(url);
     const close = screen.getByRole("button", { name: "閉じる" });

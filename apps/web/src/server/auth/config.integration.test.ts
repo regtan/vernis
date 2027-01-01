@@ -325,14 +325,32 @@ test("TC-19-E05 登録時の配送に失敗しても、後から再送できる"
   await waitOnExecutionContext(context);
   expect(await mails()).toEqual([]);
   const { cookie } = await login("alice");
+  const session = async () =>
+    (await send("/api/auth/get-session", undefined, { cookie })).json<{
+      user: { id: string; email: string; emailVerified: boolean };
+    }>();
+  const { user } = await session();
+  expect(user).toMatchObject({
+    email: "alice@example.com",
+    emailVerified: false,
+  });
   const resent = await send(
     "/api/auth/send-verification-email",
-    { email: "alice@example.com" },
+    { email: user.email, callbackURL: "/settings?verified=1" },
     { cookie },
   );
   expect(resent.status).toBe(200);
   await vi.waitFor(async () => expect(await mails()).toHaveLength(1));
-  expect((await mails())[0].to).toBe("alice@example.com");
+  const [mail] = await mails();
+  expect(mail.to).toBe(user.email);
+  const link = mail.text.match(/^http.*$/m)?.[0] ?? "";
+  expect(new URL(link).origin).toBe(origin);
+  const opened = await send(link.slice(origin.length), undefined, { cookie });
+  expect(opened.status).toBe(302);
+  expect(opened.headers.get("location")).toMatch(/\/settings\?verified=1$/);
+  expect(await session()).toMatchObject({
+    user: { id: user.id, email: user.email, emailVerified: true },
+  });
 });
 
 test("認証の失敗のログに、入力値を含めない", async () => {
