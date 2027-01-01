@@ -28,6 +28,7 @@ test("TC-11-03 静的HTMLと共有ページを保護し、未知のAPIにはJSON
     } else {
       expect(response.status()).toBe(200);
       expect(headers["content-type"]).toContain("text/html");
+      expect(headers["cross-origin-opener-policy"]).toBe("same-origin");
       expect(await response.text()).toContain('id="root"');
     }
   }
