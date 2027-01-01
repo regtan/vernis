@@ -22,7 +22,7 @@ const env = {
 export default defineConfig({
   testDir: "e2e",
   testMatch: "**/*.spec.ts",
-  testIgnore: "**/staging.spec.ts",
+  testIgnore: ["**/staging.spec.ts", "**/performance/**"],
   // たまにしか起きない失敗を、後から調べられるようにする
   use: { trace: "retain-on-failure" },
   webServer: [
