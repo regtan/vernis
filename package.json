@@ -28,6 +28,7 @@
     "@playwright/test": "~1.66.1",
     "@types/node": "^26.6.12",
     "@vitest/coverage-istanbul": "~4.1.12",
+    "cf": "1.4.0",
     "typescript": "7.1.2",
     "vitest": "~4.1.12",
     "wrangler": "4.177.0"

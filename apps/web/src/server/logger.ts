@@ -25,12 +25,20 @@ export function logCleanupFailure(count: number) {
 /** 日次処理の結果。件数だけを残し、未完了の工程があれば警告にする */
 export function logDailyJob(
   files: { deleted: number; skipped: number; complete: boolean },
-  auth: Record<string, number | null>,
+  auth: Record<"session" | "verification" | "rateLimit", number | null>,
 ) {
+  // Cloudflareのログで認証関連の項目名により件数が伏せられるのを避ける。
+  const rows = {
+    expiredLogins: auth.session,
+    expiredLinks: auth.verification,
+    oldLimits: auth.rateLimit,
+  };
   const failed = [
     ...(files.complete && files.skipped === 0 ? [] : ["files"]),
-    ...Object.keys(auth).filter((table) => auth[table] === null),
+    ...Object.entries(rows)
+      .filter(([, count]) => count === null)
+      .map(([name]) => name),
   ];
   const report = { daily: failed.length > 0 ? "incomplete" : "done", failed };
-  console[failed.length > 0 ? "error" : "log"]({ ...report, files, auth });
+  console[failed.length > 0 ? "error" : "log"]({ ...report, files, rows });
 }

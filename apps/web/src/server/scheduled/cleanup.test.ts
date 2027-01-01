@@ -84,8 +84,23 @@ test("一覧の取得は同じ位置で再試行し、続けられなければ�
         daily: "incomplete",
         failed: ["files"],
         files: { deleted: 0, skipped: 0, complete: false },
-        auth: { session: 0, verification: 0, rateLimit: 0 },
+        rows: { expiredLogins: 0, expiredLinks: 0, oldLimits: 0 },
       },
     ],
   ]);
+});
+
+test("削除に失敗した表はrowsとfailedに同じ名前で記録する", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  const { env, bindings } = setup([], []);
+  env.DB.prepare = () => {
+    throw new Error("障害");
+  };
+  await runDailyJob(bindings, NOW);
+  expect(log).toHaveBeenCalledWith({
+    daily: "incomplete",
+    failed: ["expiredLogins", "expiredLinks", "oldLimits"],
+    files: { deleted: 0, skipped: 0, complete: true },
+    rows: { expiredLogins: null, expiredLinks: null, oldLimits: null },
+  });
 });

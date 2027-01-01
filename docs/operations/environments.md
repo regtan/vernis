@@ -1,6 +1,6 @@
 # 環境の構築と配備
 
-**状態**: 準備中。検証環境も本番環境も、まだ作っていない。
+**状態**: 検証環境は配備済みで、下の「確認の結果」の項目を確認した。本番環境は、まだ作っていない。
 
 本番の環境名は `live` とする。ビルドは環境を指定しないと `production` になるため、指定を忘れたビルドが本番の設定にならないようにする。
 
@@ -15,7 +15,7 @@
 | R2（非公開） | `vernis-works-staging` | `vernis-works-live` |
 | メールの宛先 | `MAIL_ALLOWLIST` にある宛先だけ | 制限なし |
 
-設定は `apps/web/environments.json` と `apps/content/wrangler.jsonc` にある。`contentOrigin` と `database.id` は資源を作ってから入れる。空のまま公開用のビルドをすると失敗する。
+設定は `apps/web/environments.json` と `apps/content/wrangler.jsonc` にある。`contentOrigin` と `database.id` は資源を作ってから入れる。本番はまだ空で、空のまま公開用のビルドをすると失敗する。
 
 ログには、アプリが出す経路、状態、件数だけを残す。Cloudflareが呼び出しごとに残す記録は、確認メールのリンクのトークンを含むため止める。
 
@@ -56,7 +56,7 @@ D1名と本体URLは `apps/web/environments.json` の同じ環境から取得す
 
 ## 配備の手順
 
-本体の設定ファイルはWranglerでは配備できないため、Cloudflareの `cf` を使う。作品配信はWranglerで配備する。**以下の手順は、まだ実行して確かめていない。** 番号ごとにオーナーの承認を得てから行う。
+本体の設定ファイルはWranglerでは配備できないため、Cloudflareの `cf` を使う。作品配信はWranglerで配備する。検証環境では手順6まで実行した。本番では番号ごとにオーナーの承認を得てから行う。
 
 1. D1とR2を作り、D1のIDと作品配信のURLを `environments.json` に入れる
 2. `BETTER_AUTH_SECRET` を環境ごとに作る。検証では `MAIL_ALLOWLIST` に送ってよい宛先を入れる。どちらもリポジトリの外のファイルに置き、値を画面や記録に残さない
@@ -74,7 +74,7 @@ D1名と本体URLは `apps/web/environments.json` の同じ環境から取得す
 
 ```sh
 pnpm build:staging
-(cd apps/web && cf deploy --prebuilt --mode staging)
+(cd apps/web && pnpm exec cf deploy --prebuilt --mode staging)
 pnpm exec wrangler deploy --config apps/content/wrangler.jsonc --env staging
 ```
 
@@ -82,14 +82,14 @@ pnpm exec wrangler deploy --config apps/content/wrangler.jsonc --env staging
 
 ```sh
 pnpm build:live
-(cd apps/web && cf deploy --prebuilt --mode live)
+(cd apps/web && pnpm exec cf deploy --prebuilt --mode live)
 pnpm exec wrangler deploy --config apps/content/wrangler.jsonc --env live
 ```
 
 - 1行目は本体の生成設定を検査し、作品配信も同じ環境で Wrangler の `deploy --dry-run` を行う。CIの `pnpm test:coverage` では一時コピーに仮の作品配信URLとD1 IDを入れて両環境を確認する。実際のURLは `https://vernis-content-<環境>.<アカウントのサブドメイン>.workers.dev` とする。
 - 2行目は[Cloudflare公式の手順](https://developers.cloudflare.com/cf/projects/#deploy-a-prebuilt-build)に従い、検査済みの `apps/web/.cloudflare/output/v1/` を再ビルドせずに使う。`--mode` と記録された環境が違えば送信前に止まる。指定を省くと記録された環境をそのまま使うため、省略しない。`pnpm build` は手元・CIの確認用で、同じ出力先に手元の設定を書き出す。引数なしの `cf deploy` も手元の設定で再ビルドしうる。
 - 3行目は作品配信を同じ設定から再度バンドルする。`--env` を省くと警告だけで手元のR2、本体Worker、localhostが選ばれることを dry-run で確認した。
-- 仮の値でのビルドと dry-run のみ確認済み。`cf` は未導入で、secret登録と両Workerの実配備は未確認。
+- `cf` は1.4.0を開発用の依存に固定している。Wranglerとは別に `pnpm exec cf auth login` でログインする。
 
 ### 確認
 
@@ -100,7 +100,26 @@ pnpm exec wrangler deploy --config apps/content/wrangler.jsonc --env live
 - 日次処理が動き、結果が記録される
 - 前のバージョンに戻しても、本体と作品配信がつながる
 
+### 確認の結果（検証環境、2026-12-31〜2027-01-01）
+
+| 項目 | 結果 |
+|---|---|
+| 登録、投稿、サムネイル、共有URLの閲覧、ゲストのコメントとリアクション | 合格（Chromium） |
+| 作品から保存領域、Cookie、外側の画面に触れない | 合格 |
+| 作品配信への要求にCookieが付かない | 合格（3要求） |
+| 許可リスト外の宛先に送らず、失敗として記録する | 合格 |
+| httpからhttpsへの移動、HSTS | 合格 |
+| R2の公開URLが無効 | 合格 |
+| 許可リストの宛先にメールが届く | 合格（オーナーが受け取り、確認済みになった） |
+| 非公開にすると作品配信も404になる | 合格（ほかの作品は200のまま） |
+| 日次処理が動き、結果が記録される | 04:17に完了。認証関連の件数がログで `*` と伏せられたため、項目名を変えた。次の日次処理で件数が読めるか確認する |
+| 前のバージョンに戻してもつながる | 合格（本体のみ。作品配信は1バージョンだけのため未実施） |
+
+Cloudflareが `vernis.cc` の画面にアクセス解析のスクリプトを差し込もうとし、CSPが止めている。動作への影響は見つかっていない。
+
 ### 失敗したとき
+
+本体は `pnpm exec wrangler versions deploy <バージョンID>@100% --name vernis-web-<環境>` で戻す。切り替えの完了が表示されても、反映まで古い応答が残ることがある。戻した版だけの違いを実際の応答で確かめる。
 
 後の手順を止める。作品配信、本体の順に、記録したバージョンへ戻す。D1を復元すると、復元点より後の投稿とコメントが失われるため、データが壊れたときだけ行う。
 
@@ -108,6 +127,12 @@ pnpm exec wrangler deploy --config apps/content/wrangler.jsonc --env live
 
 | 日時 | 環境 | 内容 | 承認 | 適用したバージョン | 戻し先 |
 |---|---|---|---|---|---|
-| | | | | | |
+| 2026-12-31 | 検証 | 初回のマイグレーション `0000_initial.sql` | オーナー | — | `00000000-00000006-00005152-672d9e3ed3fcce0dced7e613b1358b2e`（D1の復元点、空のDB） |
+| 2026-12-31 | 検証 | 本体の初回配備 | オーナー | `6179965e-5aa9-4186-8b99-39ac37003ea9` | なし（初回） |
+| 2026-12-31 | 検証 | 作品配信の初回配備 | オーナー | `5c642713-db03-4d8d-bb72-5cd2b41a0ea7` | なし（初回） |
+| 2026-12-31 | 検証 | 本体に `MAIL_ALLOWLIST` を登録 | オーナー | `c85ea236-da59-4cb8-b23d-2617309b9ab1` | `6179965e-5aa9-4186-8b99-39ac37003ea9` |
+| 2026-12-31 | 検証 | 本体にhttpsへの移動を追加（56cf0b5） | オーナー | `afc7da8a-464f-41ee-9de4-2edf04e5eb32` | `c85ea236-da59-4cb8-b23d-2617309b9ab1` |
+| 2027-01-01 | 検証 | 切り戻しの訓練。本体を `c85ea236` に戻し、作品が表示されることを確かめて `afc7da8a` に戻した | オーナー | `afc7da8a-464f-41ee-9de4-2edf04e5eb32` | — |
+| 2027-01-01 | 検証 | 日次処理の記録の項目名を変更（d6a1e7f） | オーナー | `37166a2d-eb3b-409e-a290-6e183cda9bfc` | `afc7da8a-464f-41ee-9de4-2edf04e5eb32` |
 
-費用の見積もりの承認: 未
+費用の見積もりの承認: 月約5〜11ドルの見積もりを示した上で、検証環境の作成と配備をオーナーが承認（2026-12-31）
