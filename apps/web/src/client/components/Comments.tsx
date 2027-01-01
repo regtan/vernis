@@ -8,10 +8,11 @@ import { type RefObject, useEffect, useState } from "react";
 import { requestVoid } from "../api";
 import { commentsPath, commentsQuery, isGone, writeFeed } from "../feedback";
 import { formatDateTime } from "../format";
-import { refreshShared } from "../shared";
+import { refreshShared, sharedUrl } from "../shared";
 import { CommentForm } from "./CommentForm";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { KeepPosition } from "./KeepPosition";
+import { LegalLinks } from "./LegalLinks";
 import { LoadMore } from "./LoadMore";
 import { Loading } from "./Status";
 
@@ -126,6 +127,9 @@ export function Comments({
                 list.isError && (!list.data || list.isFetchNextPageError),
             }}
           />
+        </div>
+        <div className="border-t border-line pt-2 text-center text-sm text-muted">
+          <LegalLinks reportUrl={sharedUrl(shareId)} />
         </div>
       </div>
       {target && (

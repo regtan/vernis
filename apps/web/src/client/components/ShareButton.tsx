@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef } from "react";
+import { sharedUrl } from "../shared";
 import { useCopyUrl } from "./use-copy-url";
 
 const label = "URLをコピーして共有する";
 
 export function ShareButton({ shareId }: { shareId: string }) {
-  const url = `${location.origin}/w/${shareId}`;
+  const url = sharedUrl(shareId);
   const button = useRef<HTMLButtonElement>(null);
   const { text, result, failed, copy, setResult } = useCopyUrl(url);
 

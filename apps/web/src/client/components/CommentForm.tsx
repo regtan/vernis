@@ -125,7 +125,7 @@ export function CommentForm({
                 label="コメントの本文"
                 name="body"
                 rows={1}
-                hint={`${user ? `${user.name} として、` : ""}rev${versionNo}にコメントします。${LIMITS.commentChars}文字まで。`}
+                hint={`${user ? `${user.name} として、` : ""}rev${versionNo}にコメントします。${LIMITS.commentChars}文字まで。投稿すると利用規約が適用されます。`}
                 value={body}
                 onChange={(event) => {
                   setBody(event.target.value);

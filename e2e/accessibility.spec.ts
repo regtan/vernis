@@ -1,4 +1,5 @@
 import type { Locator, Page, Route } from "@playwright/test";
+import { contactEmail } from "../apps/web/src/client/contact";
 import {
   expect,
   heading,
@@ -67,6 +68,14 @@ test("TC-18-03 TC-18-04 ログイン前の画面に、違反と日本語以外�
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await visit(page, "トップ");
+  for (const [path, title] of [
+    ["/terms", "利用規約"],
+    ["/privacy", "プライバシーポリシー"],
+  ] as const) {
+    await page.goto(path);
+    await expect(heading(page, title)).toBeVisible();
+    await visit(page, title, [contactEmail]);
+  }
   await page.goto("/missing");
   await expect(heading(page, "ページが見つかりません")).toBeVisible();
   await visit(page, "404");
