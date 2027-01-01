@@ -164,13 +164,7 @@ test("作品が開いた別の窓からも、元の画面を動かせない", as
   const popup = await opening;
   await expect(popup.getByText("試行済み")).toBeVisible();
   const results = popup.locator("body > p:not(#r)");
-  await expect(results).toHaveCount(3);
-  const [topMove, parentMove, read] = await results.allTextContents();
-  expect(["参照なし", "例外"]).toContain(read);
-  test.info().annotations.push({
-    type: "結果",
-    description: `最上位の移動 ${topMove}、親の移動 ${parentMove}、親の読み取り ${read}`,
-  });
+  await expect(results).toHaveText(["参照なし", "参照なし", "参照なし"]);
   await openFeedback(page);
   await page.getByLabel("コメントの本文").fill("画面は残っている");
   await page.getByRole("button", { name: "コメントする" }).click();

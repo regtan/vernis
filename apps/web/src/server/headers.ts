@@ -18,6 +18,8 @@ export const headers: MiddlewareHandler<{ Bindings: Env }> = async (
       c.header("Strict-Transport-Security", "max-age=2592000");
   }
   c.header("X-Content-Type-Options", "nosniff");
+  // 作品が開いた別サイトの窓から opener 経由で本体を移動させない。
+  c.header("Cross-Origin-Opener-Policy", "same-origin");
   if (c.req.path === "/api" || c.req.path.startsWith("/api/"))
     c.header("Cache-Control", "private, no-store");
   c.header(

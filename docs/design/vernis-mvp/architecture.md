@@ -127,6 +127,7 @@ Dropsのサムネイルは配信URLを1280×800のiframeで遅延読み込みし
 - パスワード変更・再設定の成功時は対象利用者の未使用の再設定リンクをすべて失効させる。現在のパスワードの誤りなどで変更を拒否した場合はセッションとリンクを維持する
 - コメント、名前、タイトルはReactの通常の描画で表示し、HTMLとして挿入しない
 - CSPで読み込み元を本体に限定し、`frame-src` には作品ドメインだけを許可する。本体は `frame-ancestors 'none'; base-uri 'none'; form-action 'self'` とする
+- 本体の全応答に `Cross-Origin-Opener-Policy: same-origin` を付け、作品が開いた別サイトの窓から `opener` 経由で本体を移動できないようにする。作品側では `window.open` の戻り値は `null` になるが、窓は開く
 - `Referrer-Policy: same-origin` とし、共有URLを外部サイトに渡さない
 - 作品ページとそのAPIに `X-Robots-Tag: noindex, nofollow` を付ける
 - 所有者の確認は、すべての変更用SQLの条件にも含める

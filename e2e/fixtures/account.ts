@@ -71,7 +71,10 @@ export async function signup(page: Page, account: Account, code?: string) {
   await page.getByRole("button", { name: "登録する" }).click();
 }
 
-export async function login(page: Page, account: Account) {
+export async function login(
+  page: Page,
+  account: Pick<Account, "username" | "password">,
+) {
   await page.getByLabel("ID").fill(account.username);
   await page.getByLabel("パスワード").fill(account.password);
   await page.getByRole("button", { name: "ログイン" }).click();
